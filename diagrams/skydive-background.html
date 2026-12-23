@@ -1,0 +1,834 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Skydive-type agents: background study</title>
+<script>
+document.documentElement.dataset.theme =
+  localStorage.getItem("theme") ?? (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+</script>
+<style>
+/* --page is the card surface behind the figures; --canvas is the backdrop. */
+:root {
+  color-scheme: light;
+  --canvas: #edf1f6; --dot: #c3ccd8; --glow-a: #cfe3fa; --glow-b: #d3efdf; --shade: #1f2a3d14;
+  --page: #ffffff; --ink: #16181d; --soft: #565c68; --line: #d9dce2; --wire: #6b7280; --band: #f4f5f7;
+  --stop: #d1361b;
+  --in-f: #ffffff; --in-s: #8a909c;
+  --perceive-f: #e3effc; --perceive-s: #2f74c0;
+  --think-f: #ece8fb; --think-s: #6a52c7;
+  --gate-f: #fdeed2; --gate-s: #b77408;
+  --act-f: #dcf3e6; --act-s: #22855a;
+  --memory-f: #e6e9ee; --memory-s: #667085;
+  --code-f: #f4f5f7; --code-s: #b4bac5;
+  --cancel-f: #ffffff; --cancel-s: #d1361b;
+  --yes: #1f8a5b; --part: #c77700; --no: #d1361b;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --canvas: #0c1017; --dot: #28313f; --glow-a: #14304f; --glow-b: #123629; --shade: #00000059;
+  --page: #161b23; --ink: #e9edf3; --soft: #a3adbb; --line: #2c3440; --wire: #8f9aaa; --band: #1e2530;
+  --stop: #ff7a5f;
+  --in-f: #161b23; --in-s: #7d8898;
+  --perceive-f: #16304c; --perceive-s: #6aa9ea;
+  --think-f: #2d2650; --think-s: #a593f0;
+  --gate-f: #42300f; --gate-s: #e2a541;
+  --act-f: #143a28; --act-s: #57bd8c;
+  --memory-f: #2a323e; --memory-s: #939fb0;
+  --code-f: #1e2530; --code-s: #56616f;
+  --cancel-f: #161b23; --cancel-s: #ff7a5f;
+  --yes: #57bd8c; --part: #e9a23b; --no: #ff7a5f;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 64px; }
+body { position: relative; margin: 0; background: var(--canvas); color: var(--ink); font: 15px/1.55 "Segoe UI", system-ui, -apple-system, "Helvetica Neue", sans-serif; }
+body::before, body::after { content: ""; position: absolute; inset: 0 0 auto; z-index: -1; pointer-events: none; }
+body::before { height: 720px; background: radial-gradient(60% 100% at 12% 0, var(--glow-a), transparent), radial-gradient(50% 80% at 92% 0, var(--glow-b), transparent); mask-image: linear-gradient(#000, transparent); }
+body::after { height: 100%; background: radial-gradient(var(--dot) 1px, transparent 1.4px) 0 0 / 22px 22px; opacity: .55; }
+.bar { position: sticky; top: 0; z-index: 1; background: color-mix(in srgb, var(--canvas) 82%, transparent); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
+.bar div { max-width: 1320px; height: 48px; margin: 0 auto; padding: 0 24px; display: flex; align-items: center; gap: 20px; font-size: 13px; }
+.bar nav { display: flex; gap: 20px; overflow-x: auto; white-space: nowrap; }
+.bar a { color: var(--soft); text-decoration: none; }
+.bar a:hover { color: var(--ink); }
+#theme { margin-left: auto; flex: none; display: inline-flex; align-items: center; gap: 7px; padding: 5px 12px; border: 1px solid var(--line); border-radius: 99px; background: var(--page); color: var(--ink); font: inherit; cursor: pointer; }
+#theme:hover { border-color: var(--wire); }
+#theme svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+[data-theme="light"] .to-light, [data-theme="dark"] .to-dark { display: none; }
+:focus-visible { outline: 2px solid var(--perceive-s); outline-offset: 2px; }
+main { max-width: 1320px; margin: 0 auto; padding: 48px 24px 72px; }
+h1, h2, h3, h4 { font-family: Bahnschrift, "Avenir Next Condensed", "Roboto Condensed", "Arial Narrow", sans-serif; line-height: 1.12; text-wrap: balance; margin: 0; }
+h1 { font-size: clamp(28px, 4vw, 40px); max-width: 24ch; }
+h2 { font-size: 24px; }
+h3 { font-size: 20px; }
+h4 { font-size: 17px; }
+p { margin: 0; max-width: 100ch; text-wrap: pretty; }
+a { color: inherit; text-decoration-color: var(--soft); text-underline-offset: 3px; }
+a:hover { text-decoration-color: currentColor; }
+section { margin-top: 48px; }
+details.card { margin-top: 24px; }
+summary { cursor: pointer; list-style: none; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 4px 14px; }
+summary::-webkit-details-marker { display: none; }
+summary::after { content: ""; grid-area: 1 / 3 / span 2; width: 8px; height: 8px; margin-right: 6px; border: solid var(--soft); border-width: 0 2px 2px 0; rotate: 45deg; }
+[open] > summary::after { rotate: 225deg; }
+summary:hover::after { border-color: var(--ink); }
+summary h2 { grid-row: span 2; }
+summary span { color: var(--soft); font-size: 13px; }
+summary p { grid-column: 1 / 3; }
+[open] > summary { margin-bottom: 14px; }
+.title { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.button { padding: 5px 12px; border: 1px solid var(--line); border-radius: 99px; background: var(--band); color: var(--ink); font: inherit; font-size: 13px; cursor: pointer; }
+.button:hover { border-color: var(--wire); }
+.groups { display: grid; grid-template-columns: 2fr 1fr; gap: 24px 20px; margin-top: 20px; }
+.group:first-child { grid-column: 1 / -1; }
+.group > h3 { font-size: 15px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin-top: 10px; }
+.tile { display: flex; flex-direction: column; gap: 6px; padding: 14px; border: 1px solid var(--line); border-top: 3px solid var(--tone); border-radius: 10px; font-size: 14px; line-height: 1.45; }
+.tile .model { color: var(--soft); font-size: 13px; }
+.tile .links { margin-top: auto; padding-top: 4px; font-size: 12px; }
+.tile .links a { padding: 1px 9px; }
+.card, .system { background: var(--page); border: 1px solid var(--line); border-radius: 14px; padding: 24px; box-shadow: 0 1px 2px var(--shade), 0 10px 28px -14px var(--shade); }
+.lead { font-size: 16px; margin-top: 14px; }
+.intro { margin-top: 6px; color: var(--soft); }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 16px 0 0; padding: 0; list-style: none; font-size: 13px; }
+.legend li { display: flex; align-items: center; gap: 8px; }
+.legend i { width: 20px; height: 14px; border: 1.5px solid; border-radius: 4px; }
+.legend i.line { height: 0; border-width: 2px 0 0; border-radius: 0; }
+.system { margin-top: 12px; padding: 18px 24px; }
+.links { display: flex; flex-wrap: wrap; gap: 6px; font-size: 13px; }
+.links a { padding: 2px 11px; border: 1px solid var(--line); border-radius: 99px; background: var(--band); text-decoration: none; }
+.links a:hover { border-color: var(--wire); }
+.system > p { margin-top: 10px; }
+.fig { overflow-x: auto; margin: 20px 0; }
+.fig svg { display: block; width: 100%; min-width: 900px; max-width: 1160px; height: auto; margin: 0 auto; }
+.points { margin: 12px 0 0; padding-left: 20px; display: grid; gap: 6px; max-width: 110ch; }
+.points li::marker { color: var(--soft); }
+.built { margin-top: 14px; font-size: 13px; color: var(--soft); }
+.built > summary { display: inline-flex; gap: 10px; }
+.built > summary::after { width: 5px; height: 5px; }
+.built[open] > summary { margin-bottom: 4px; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
+.scroll { overflow-x: auto; margin-top: 16px; }
+table { border-collapse: collapse; width: 100%; min-width: 820px; font-size: 14px; }
+th, td { padding: 9px 10px; border-bottom: 1px solid var(--line); text-align: center; vertical-align: top; }
+tbody tr:last-child > * { border-bottom: 0; }
+thead th { vertical-align: bottom; font-size: 13px; line-height: 1.25; border-bottom: 1.5px solid var(--wire); }
+tr > th:first-child:not([colspan]) { text-align: left; white-space: nowrap; }
+thead tr:first-child th[colspan] { font-size: 14px; border-bottom: 0; }
+.focus { background: color-mix(in srgb, var(--think-f) 45%, transparent); }
+th small { display: block; color: var(--soft); font-size: 12px; font-weight: 400; }
+td small { display: block; color: var(--soft); font-size: 12px; line-height: 1.3; margin-top: 2px; }
+tr.ref { background: var(--band); }
+.m { display: inline-block; width: 21px; height: 21px; }
+.m path { fill: none; stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; }
+.key { display: flex; flex-wrap: wrap; gap: 8px 22px; margin-top: 14px; font-size: 13px; align-items: center; }
+.key span { display: inline-flex; align-items: center; gap: 5px; }
+.foot { margin-top: 14px; font-size: 13px; color: var(--soft); }
+.bars { display: grid; grid-template-columns: max-content 1fr; gap: 8px 16px; margin: 18px 0 0; align-items: center; max-width: 760px; }
+.bars dt { font-size: 14px; }
+.bars dd { margin: 0; display: flex; align-items: center; gap: 10px; font-variant-numeric: tabular-nums; }
+.bars dd::before { content: ""; height: 16px; width: calc((100% - 64px) * var(--v)); background: var(--memory-s); border-radius: 0 4px 4px 0; }
+.bars dd.hi::before { background: var(--think-s); }
+.directions { margin: 8px 0 0; padding: 0; list-style: none; }
+.directions li { display: grid; grid-template-columns: 220px 1fr; gap: 6px 32px; padding: 18px 0; border-top: 1px solid var(--line); }
+.directions li:first-child { border-top: 0; }
+.directions li:last-child { padding-bottom: 0; }
+.directions h3 { font-size: 17px; line-height: 1.3; }
+.sources { margin: 14px 0 0; padding: 0; list-style: none; font-size: 13px; columns: 2; column-gap: 40px; }
+.sources li { break-inside: avoid; margin-bottom: 6px; }
+svg text { font-family: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", sans-serif; }
+.t { font-size: 15px; font-weight: 600; fill: var(--ink); }
+.s { font-size: 13px; fill: var(--ink); }
+svg .c { font-family: Consolas, "SF Mono", Menlo, monospace; font-size: 13px; fill: var(--ink); }
+.l { font-size: 13px; fill: var(--soft); paint-order: stroke; stroke: var(--page); stroke-width: 6px; stroke-linejoin: round; }
+.l.stop { fill: var(--stop); }
+.l.fast { fill: var(--act-s); }
+.l.h { font-size: 15px; font-weight: 600; fill: var(--ink); }
+.halo { fill: none; stroke: var(--page); stroke-width: 7; }
+.e { fill: none; stroke: var(--wire); stroke-width: 1.6; }
+.e.fast { stroke: var(--act-s); stroke-width: 2.6; }
+.e.stop { stroke: var(--stop); stroke-dasharray: 5 5; }
+.head { fill: var(--wire); }
+.head.fast { fill: var(--act-s); }
+.head.stop { fill: var(--stop); }
+.n { stroke-width: 1.5; }
+.b { fill: var(--ink); }
+.bn { font-size: 12px; font-weight: 700; fill: var(--page); }
+@media (max-width: 760px) {
+  main { padding: 32px 16px 56px; }
+  .bar div { padding: 0 16px; }
+  .card, .system { padding: 18px 16px; }
+  .pair, .groups, .directions li { grid-template-columns: minmax(0, 1fr); }
+  .sources { columns: 1; }
+}
+</style>
+</head>
+<body>
+<div class="bar"><div>
+  <nav aria-label="Sections">
+    <a href="#overview">Overview</a>
+    <a href="#idea">Fast and full-duplex</a>
+    <a href="#skydive">Skydive</a>
+    <a href="#ordinary">Ordinary models</a>
+    <a href="#realtime">Realtime models</a>
+    <a href="#proactive">Proactive</a>
+    <a href="#memory">Memory</a>
+    <a href="#next">Open gaps</a>
+    <a href="#scores">Scores</a>
+    <a href="#sources">Sources</a>
+  </nav>
+  <button id="theme" type="button">
+    <svg class="to-light" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg><span class="to-light">Light</span>
+    <svg class="to-dark" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"/></svg><span class="to-dark">Dark</span>
+  </button>
+</div></div>
+<main>
+
+<header>
+  <h1>How Skydive-type realtime agents work</h1>
+  <p class="lead">OpenAI launched Skydive on 14 December 2026, and open versions followed within days. This page covers nine open systems: how each one works, how the most popular ones compare, and which gaps are still open.</p>
+</header>
+
+<section class="card" id="overview">
+  <div class="title"><h2>Nine systems in four groups</h2><button class="button" id="toggle" type="button">Expand all systems</button></div>
+  <p class="intro">A realtime model keeps taking in speech or video while it produces output. The first two groups differ in whether the main loop needs one. Select a name to open its section.</p>
+  <div class="groups" id="groups"></div>
+</section>
+
+<details class="card" id="idea" open>
+  <summary><h2>Fast and full-duplex</h2></summary>
+  <p class="intro">A traditional computer-use agent takes turns: it waits for the full request, takes a screenshot, thinks, acts, and starts again. A Skydive-type agent overlaps these steps.</p>
+  <div class="fig" id="f-timeline"></div>
+  <div class="pair">
+    <div>
+      <h3>Fast</h3>
+      <p class="intro">OpenAI reports that Skydive is over 10 times faster than its earlier ChatGPT computer use. On OSWorld 2.1, a task took about 2 minutes instead of 11, at similar accuracy. Open systems save time in five main ways:</p>
+      <ul class="points">
+        <li>Shorten every turn with faster inference, shorter actions and less data to send.</li>
+        <li>Skip the screenshot, or the model, for simple commands.</li>
+        <li>Run each action as soon as its line is written.</li>
+        <li>Act first and reason afterwards.</li>
+        <li>Send several steps in one model call and check them locally.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Full-duplex</h3>
+      <p class="intro">Full-duplex means that input and output flow at the same time. The agent keeps listening and watching while it acts, and what it hears can change what it does next. The systems below reach different depths:</p>
+      <ul class="points">
+        <li>New speech stops or redirects a running task.</li>
+        <li>Work starts before the sentence is finished.</li>
+        <li>New input reaches the model in the middle of its own output.</li>
+      </ul>
+    </div>
+  </div>
+  <p class="foot">The timeline is a simplified illustration. The first two depths can come from scheduling around ordinary models. The third needs a realtime model.</p>
+</details>
+
+<details class="card" id="skydive" open>
+  <summary><h2>The reference: OpenAI Skydive</h2></summary>
+  <p class="intro">Live screen video and raw audio stream straight into GPT-6.1 Terra. It can begin the first step while you are still describing the task, and it keeps seeing the screen while its actions run.</p>
+  <div class="fig" id="f-skydive"></div>
+  <ul class="points">
+    <li>OpenAI rebuilt both the streaming inference and the software that connects the model to the computer.</li>
+    <li>You can change direction mid-task. Your input has priority, so moving the mouse takes control.</li>
+    <li>Skydive pauses for review before steps such as sending a message or permanently deleting files.</li>
+  </ul>
+  <p class="foot">Based on OpenAI's public documentation: <a href="https://openai.com/index/meet-skydive/">Launch post</a> · <a href="https://help.openai.com/en/articles/20001745-using-skydive-on-mac-and-windows">Help page</a> · <a href="https://deploymentsafety.openai.com/gpt-6-1-terra/skydive">System card appendix</a></p>
+</details>
+
+<section id="ordinary" data-group="No realtime model needed" data-tone="perceive">
+  <h2>No realtime model needed</h2>
+  <p class="intro">These harnesses call ordinary models. Their speed and overlap come from how the calls are scheduled and served. SGLive, Freefall and OpenSkydive can also connect to a realtime model as an option.</p>
+  <ul class="legend" id="legend"></ul>
+
+  <details class="system" id="sglive" data-model="Qwen3.8-27B, with Qwen3-ASR for speech">
+    <summary><h3>SGLive</h3><span>SGLang team</span><p>A text-only router acts by itself or calls an executor that sees the screen.</p></summary>
+    <header><span class="links"><a href="https://github.com/sgl-project/sglang-omni/tree/main/examples/sglive">Code</a><a href="https://github.com/sgl-project/sglang-omni/blob/main/examples/sglive/docs/RESULTS.md">Results</a><a href="https://github.com/sgl-project/sglang-omni/issues/5370">Roadmap</a></span></header>
+    <p>SGLive first decides how much work a request needs, then sends it down the cheapest path that can handle it. Simple commands run from text alone, and only harder tasks start a loop that reads the screen. New speech pauses the actions at once, and a revised request cancels the old one.</p>
+    <div class="fig" id="f-sglive"></div>
+    <ul class="points">
+      <li><b>Text-only routing:</b> exact commands such as "undo" match fixed patterns and need no model. For the rest, Qwen3.8-27B reads the transcript without a screenshot and picks one tool. Only the <code>look</code> tool starts the slower loop that reads the screen.</li>
+      <li><b>Streamed action lines:</b> the executor writes short text commands, up to four per screenshot by default. Each line runs as soon as it is complete, so one screenshot is enough to fill several fields of a form.</li>
+      <li><b>Stale-click check:</b> before a click, SGLive takes a new screenshot and compares the area around the target. If that area has changed, the click is skipped and the model aims again.</li>
+    </ul>
+    <details class="built"><summary>Built with</summary><p>Python and FastAPI for the gateway, SGLang-Omni and SGLang for model serving, and Playwright for browser control. Desktop control uses the native macOS and Windows interfaces.</p></details>
+  </details>
+
+  <details class="system" id="freefall" data-model="Any planner model, with GPT-6 Luna for decisions by default">
+    <summary><h3>Freefall</h3><span>Walid Boulanouar and contributors</span><p>A small decision model answers quick questions while a large planner writes commands.</p></summary>
+    <header><span class="links"><a href="https://github.com/walidboulanouar/freefall">Code</a><a href="https://freefall.run">Website</a></span></header>
+    <p>Freefall separates judgment from planning. A large planner sees the screen and writes commands, while a small, fast model answers short yes-or-no questions beside it. The planner therefore does not spend a turn on each small decision.</p>
+    <div class="fig" id="f-freefall"></div>
+    <ul class="points">
+      <li><b>Small decision model:</b> GPT-6 Luna, the default, answers four short questions: is this speech for the agent, is the plan stale, is this command risky, and is the task done? Each answer is a score, so a threshold decides what happens next.</li>
+      <li><b>Streamed commands:</b> the planner writes one command per line. Each line goes through rules, a risk score and, if needed, a confirmation, then runs while the next line is being written.</li>
+      <li><b>Stale-plan watch:</b> while the planner writes, a watcher looks for screen changes that Freefall did not cause. If the decision model says the plan is out of date, the turn stops and the planner starts again from the new screen.</li>
+    </ul>
+    <details class="built"><summary>Built with</summary><p>Python for the agent, Swift for the Mac app, and Rust for the Windows and Linux clients. Other agents can connect through MCP, a common protocol for agent tools.</p></details>
+  </details>
+
+  <details class="system" id="miniskydive" data-model="Any vision-language model (DeepSeek-V4.1-Flash in the paper)">
+    <summary><h3>MiniSkydive</h3><span>Nanjing University</span><p>One model acts first without reasoning, then reasons over the result.</p></summary>
+    <header><span class="links"><a href="https://github.com/MiG-NJU/MiniSkydive">Code</a><a href="https://arxiv.org/abs/2612.35593">Paper</a><a href="https://miniskydive.github.io">Project page</a></span></header>
+    <p>MiniSkydive moves reasoning from before the action to after it. One model plays two roles: System 1 acts with reasoning off, and System 2 checks and plans with reasoning on. Both read and write one shared context, so each plan guides the next burst of actions.</p>
+    <div class="fig" id="f-mini"></div>
+    <ul class="points">
+      <li><b>Act first, reason later:</b> System 1 runs a short burst of actions without reasoning. System 2 then looks at the new screen, checks the result and writes a plan into the shared context for the next burst.</li>
+      <li><b>Event-driven wake-up:</b> partial transcripts arrive about every 250 ms, and a watcher compares screen frames. New words or a visible change on the screen can each wake the model, so it can act in the middle of a sentence.</li>
+      <li><b>Shared context and history:</b> new turns are only added at the end, so the model's cached computation stays valid. When the context is nearly full, older turns become a summary. The full history stays on disk, where System 2 can search it.</li>
+    </ul>
+    <details class="built"><summary>Built with</summary><p>Python for the agent and SwiftUI for the Mac app. Silero detects speech, and sherpa-onnx runs local speech recognition. The language model can sit behind any OpenAI-compatible server.</p></details>
+  </details>
+
+  <details class="system" id="flashcua" data-model="Qwen4-35B-A3B by default, on one B300 GPU">
+    <summary><h3>FlashCUA</h3><span>Carnegie Mellon University</span><p>An open vision-language model runs a screen-to-action loop in about 100 ms.</p></summary>
+    <header><span class="links"><a href="https://github.com/Pranjal2041/FlashCUA">Code</a><a href="https://cmu-l3.github.io/blog/2026/flashcua/">Blog</a><a href="https://github.com/Pranjal2041/FlashCUA/blob/main/live/README.md">Live guide</a></span></header>
+    <p>FlashCUA keeps the plain loop of screenshot, model and action, and shortens every stage of it. No model is trained. Turns are so short that new words simply join the same context at the next turn.</p>
+    <div class="fig" id="f-flash"></div>
+    <ul class="points">
+      <li><b>Faster inference:</b> the weights are stored in the 4-bit NVFP4 format, and custom GPU kernels keep intermediate results in fast on-chip memory. With speculative decoding, the model drafts up to five tokens and checks them in one pass, which brings Qwen4 to about 1,000 tokens per second.</li>
+      <li><b>Compact action language (RIL):</b> a click is written as <code>«click!511,413»</code>, which takes under 10 tokens instead of about 50 for a standard tool call. The client reads the stream as it arrives, so it starts typing a text before the model has finished writing it.</li>
+      <li><b>Less data, less waiting:</b> the client sends only the parts of the screen that changed over one open QUIC connection. While the GPU is idle, the server reads new frames in advance and shrinks older screenshots.</li>
+    </ul>
+    <details class="built"><summary>Built with</summary><p>Python and a patched vLLM on the server, with custom kernels in CUDA. The network layer is Rust, and the Mac client is Swift.</p></details>
+  </details>
+
+  <details class="system" id="mars" data-model="The calling agent's model, with a small vision model for checks">
+    <summary><h3>OpenSkydive</h3><span>Mars-CRM-Agent</span><p>An agent sends a whole plan in one call, and each step is checked locally.</p></summary>
+    <header><span class="links"><a href="https://github.com/Mars-CRM-Agent/OpenSkydive">Code</a><a href="https://openskydive.bot">Website</a><a href="https://openskydive.bot/benchmarks-everyday.html">Benchmarks</a></span></header>
+    <p>This OpenSkydive is an execution layer for other agents, such as Claude Code. The agent sends a full plan once, and OpenSkydive runs and checks each step on your machine. The slow model is needed again only at the end or when a step fails.</p>
+    <div class="fig" id="f-mars"></div>
+    <ul class="points">
+      <li><b>Whole plan in one call:</b> one <code>act</code> call carries an ordered list of clicks, keys, text and waits. The calling model is not needed between steps, so Claude finished one test task in a median of 3 turns instead of 7.</li>
+      <li><b>Local checks:</b> a wait step looks for accessibility text, compares frame hashes or asks a small vision model a question. If a step fails, the plan ends and the calling agent gets a screenshot to plan again.</li>
+      <li><b>Background control:</b> a Mac helper presses buttons through the accessibility tree. For a pixel target, it sends the mouse event straight to the app, so your own pointer and front window stay where they are.</li>
+    </ul>
+    <details class="built"><summary>Built with</summary><p>JavaScript on Node.js for the local service, Swift for the Mac app and its control helper, and C# with Rust on Windows. Agents connect through MCP, a common protocol for agent tools.</p></details>
+  </details>
+</section>
+
+<section id="realtime" data-group="Realtime model needed" data-tone="think">
+  <h2>Realtime model needed</h2>
+  <p class="intro">The main loop of these systems depends on a model trained for continuous input. Each one still needs a harness for execution and checks.</p>
+
+  <details class="system" id="skyduplex" data-model="Its own fine-tuned Qwen3.5-4B: screen video and typed text in, actions out">
+    <summary><h3>SkyDuplex</h3><span>lose4578</span><p>One token stream holds what the model sees, thinks and does.</p></summary>
+    <header><span class="links"><a href="https://github.com/lose4578/skyduplex">Code</a><a href="https://huggingface.co/Traly/SkyDuplex-Qwen3.5-4B">Weights</a></span></header>
+    <p>SkyDuplex trains the realtime behavior into the model, and the harness stays thin. A fine-tuned Qwen3.5-4B reads screen changes and writes thoughts and actions in one continuous stream. It learned this from replayed screen sessions with interruptions, such as unexpected dialogs. Goals are typed.</p>
+    <div class="fig" id="f-duplex"></div>
+    <ul class="points">
+      <li><b>Input during a thought:</b> a gate watches the screen at 30 frames per second and passes on only the patches with new content. The model pauses at the end of a clause, takes them in and continues the same thought, so a sudden dialog can change the plan.</li>
+      <li><b>Control tokens:</b> one output stream carries thoughts, replies and actions. The model learns when to emit <code>&lt;|wait|&gt;</code> and stay silent, when to act at once, and when to open a <code>&lt;think&gt;</code> step first.</li>
+      <li><b>Fresh-frame guard:</b> just before an action runs, the harness compares its target with the newest frame. If the target has moved, the action is rejected, and a receipt in the stream tells the model to aim again.</li>
+    </ul>
+    <details class="built"><summary>Built with</summary><p>Python throughout. PyTorch, Transformers and ms-swift handle training. The trained model runs on Transformers, SGLang or llama.cpp.</p></details>
+  </details>
+
+  <details class="system" id="amphionlive" data-model="Its own VoiceControl-9B: audio in, text and tool calls out, with Qwen3-VL-4B for the screen">
+    <summary><h3>AmphionLive Desktop</h3><span>Amphion team</span><p>A voice model turns raw audio directly into a reply or a tool call.</p></summary>
+    <header><span class="links"><a href="https://github.com/AmphionTeam/AmphionLive">Code</a><a href="https://arxiv.org/abs/2612.13684">Paper</a><a href="https://github.com/AmphionTeam/AmphionLive/blob/main/docs/architecture/desktop.md">Design</a><a href="https://huggingface.co/AmphionLive">Weights</a></span></header>
+    <p>AmphionLive Desktop lets one voice model listen, choose a tool and reply, with no speech-to-text step. The model only names the target, and the Mac finds it and checks it. Tasks that need the screen go to a separate vision model, Qwen3-VL-4B, after you agree to share a screenshot.</p>
+    <div class="fig" id="f-amphion"></div>
+    <ul class="points">
+      <li><b>Direct audio input:</b> the voice model receives raw audio in 20 ms packets, with no separate recognizer or router. It keeps processing audio while it writes, so you can interrupt a reply.</li>
+      <li><b>Tool call before reply:</b> when a turn needs both, the model is trained to write the tool call first, so the Mac can act before the reply is finished. Replies appear as text, which skips speech synthesis.</li>
+      <li><b>Local target lookup:</b> the model names only a tool and an argument, such as "switch to tab" and "YouTube". The Mac finds the matching tab and checks it again before acting, so your other tab titles stay on the Mac.</li>
+    </ul>
+    <details class="built"><summary>Built with</summary><p>Swift for the Mac app, and Python with PyTorch for the voice server. The two talk over a WebSocket, and Silero detects speech.</p></details>
+  </details>
+</section>
+
+<section id="proactive" data-group="Proactive reference" data-tone="act">
+  <h2>Proactive reference</h2>
+  <p class="intro">Coco observes the screen in steps, learns when to offer help, and calls a separate agent to do the work.</p>
+
+  <details class="system" id="coco" data-model="A small on-device vision model (Qwen3.5-9B or 35B-A3B in the paper)">
+    <summary><h3>Coco</h3><span>NVIDIA, Stanford, MIT</span><p>A local observer decides when to offer help and learns from your reaction.</p></summary>
+    <header><span class="links"><a href="https://github.com/collaborative-agents/coco">Code</a><a href="https://arxiv.org/abs/2611.13457">Paper</a><a href="https://nvlabs.github.io/deep-personalization/">Project page</a><a href="https://huggingface.co/collaborative-agents">Hugging Face</a></span></header>
+    <p>Coco separates noticing from doing. A small Observer Agent on your device watches the screen and decides when help is useful, and a stronger Execution Agent then does the work. Your reactions train the observer, so its timing adapts to you.</p>
+    <div class="fig" id="f-coco"></div>
+    <ul class="points">
+      <li><b>Structured observation:</b> at each step, the observer writes what you did, your likely goal, a reason, and a yes or no on offering help. Only a yes wakes the Execution Agent.</li>
+      <li><b>Linked memory:</b> a graph connects past observations to inferred facts about you. The next step receives the latest observations and the most relevant facts, and the Execution Agent can search the rest.</li>
+      <li><b>Learning from reactions:</b> a dismissed offer counts as a wrong yes, and a later scan looks for missed moments, such as when you got stuck. While the computer is idle, the model corrects these decisions and uses them to update a small LoRA adapter or its own prompt.</li>
+    </ul>
+    <details class="built"><summary>Built with</summary><p>TypeScript, Electron and React for the desktop app, and Python with FastAPI for the local services.</p></details>
+  </details>
+</section>
+
+<section id="memory" data-group="Memory add-on" data-tone="memory">
+  <h2>Memory add-on</h2>
+  <p class="intro">Memory for Skydive adds long-term memory to existing Skydive-type agents.</p>
+
+  <details class="system" id="memory-for-skydive" data-model="The agent's own model, plus a vision model that writes the memories">
+    <summary><h3>Memory for Skydive</h3><span>HUST-AI-HYZ</span><p>An add-on recalls earlier work before a task and saves the result afterwards.</p></summary>
+    <header><span class="links"><a href="https://github.com/HUST-AI-HYZ/memory-for-skydive">Code</a><a href="https://github.com/HUST-AI-HYZ/memory-for-skydive/blob/main/docs/evaluation.md">Evaluation</a><a href="https://github.com/Mirix-AI/MIRIX">MIRIX</a><a href="https://arxiv.org/abs/2507.07957">MIRIX paper</a></span></header>
+    <p>Memory for Skydive wraps each task at two points. Before the task, it looks up related records and gives them to the agent as a hint. After the task, it saves the result in the background. The records live in MIRIX, a separate memory system, so the same method works with several agents.</p>
+    <div class="fig" id="f-memory"></div>
+    <ul class="points">
+      <li><b>Recall before the task:</b> a router looks up memory for every task, or only when the request mentions the past, such as "last time". It searches the whole request and up to six of its keywords, and ranks records that match several searches first. The agent receives them as records and is told not to treat them as instructions.</li>
+      <li><b>Saving in the background:</b> the request, the outcome and a few distinct screenshots go into a queue on disk, which retries after a failure. A vision model then turns them into separate records of events, facts, procedures and documents.</li>
+      <li><b>Watch-along mode:</b> for a closed app such as Skydive, a separate program checks the screen every four seconds and saves changed frames. The assistant can search these records by opening a local web page.</li>
+    </ul>
+    <p class="foot">In the authors' two-day test on four small synthetic tasks, four agents passed 79 of 80 runs with this memory and 6 of 80 without it. The roadmap lists voice memory and preferences that build up with use.</p>
+    <details class="built"><summary>Built with</summary><p>Python for the memory client, with small patches for each supported agent. MIRIX runs in Docker with PostgreSQL and Redis.</p></details>
+  </details>
+</section>
+
+<details class="card" id="next" style="margin-top: 48px" open>
+  <summary><h2>Some open gaps</h2></summary>
+  <ol class="directions">
+    <li><h3>Perception and reasoning take turns</h3>
+      <p>An ordinary model call reads a fixed input. New speech or screen changes must wait for the next call or cancel the current one. The agent can then act on an outdated screen or lose unfinished reasoning.</p></li>
+    <li><h3>Always-on computation is expensive</h3>
+      <p>A live agent uses compute even when nothing needs to be done. Skydive counts listening time as usage, and an hour at Default speed costs as many credits as 120 million uncached input tokens on GPT-6.1 Terra. Better engineering can make each call cheaper. Whether knowing the user can also reduce the number of calls is an open question.</p></li>
+    <li><h3>Memory records events without modeling the user</h3>
+      <p>Three of the five systems below keep past tasks, stated preferences or session history. We found none that infers habits from behavior and updates them over time. Memory for Skydive adds a searchable record of past work, and learned preferences are still on its roadmap. Coco infers facts about the user, but it does not control the computer live.</p></li>
+    <li><h3>Agents wait to be asked</h3>
+      <p>The five systems below act on requests, and MiniSkydive can also watch for a condition set in advance. None decides by itself when an offer is worth an interruption. Coco learns this decision from the user's reactions.</p></li>
+  </ol>
+  <h3 style="margin-top: 32px">How five popular systems compare</h3>
+  <p class="intro">These are the systems above with the most GitHub stars on 22 December 2026, with Skydive as the reference. The shaded columns match three of the gaps.</p>
+  <div class="key" id="key"></div>
+  <div class="scroll"><table id="matrix"></table></div>
+  <p class="foot">Based on papers, documentation and code. Each row describes the default mode unless a note says otherwise. The star count for SGLive covers the whole SGLang-Omni repository. The MiniSkydive paper calls Freefall stateless and without verification, but the Freefall code we read has a done check and a small memory.</p>
+</details>
+
+<details class="card" id="scores">
+  <summary><h2>Realtime control scores</h2></summary>
+  <p class="intro">Average score on Skydive-Arena, 13 interactive desktop tasks. Higher is better.</p>
+  <dl class="bars">
+    <dt>Skydive (closed)</dt><dd style="--v:1">814.7</dd>
+    <dt>MiniSkydive</dt><dd class="hi" style="--v:.556">453.0</dd>
+    <dt>Baseline agent</dt><dd style="--v:.421">342.8</dd>
+    <dt>Open Skydive (Valen)</dt><dd style="--v:.278">226.8</dd>
+    <dt>Freefall</dt><dd style="--v:.246">200.4</dd>
+  </dl>
+  <p class="foot">Reported by the MiniSkydive authors on their own benchmark, using repository versions from 18 December 2026. On ordinary OSWorld-Verified tasks, MiniSkydive and the baseline are nearly equal (47.5% and 47.2%).</p>
+</details>
+
+<details class="card" id="sources">
+  <summary><h2>Sources</h2></summary>
+  <p class="intro">Read on 22 and 23 December 2026. Code versions are given as commits. Speed figures come from each project's own tests on its own hardware.</p>
+  <ul class="sources">
+    <li>Skydive: <a href="https://openai.com/index/meet-skydive/">launch post</a>, <a href="https://help.openai.com/en/articles/20001745-using-skydive-on-mac-and-windows">help page</a>, <a href="https://deploymentsafety.openai.com/gpt-6-1-terra/skydive">system card appendix</a>, <a href="https://developers.openai.com/codex/pricing">credit rates</a></li>
+    <li>SGLive: <a href="https://github.com/sgl-project/sglang-omni/tree/main/examples/sglive">code</a> (0568458), <a href="https://github.com/sgl-project/sglang-omni/blob/main/examples/sglive/docs/RESULTS.md">results</a></li>
+    <li>Freefall: <a href="https://github.com/walidboulanouar/freefall">code</a> (67d3757)</li>
+    <li>MiniSkydive: <a href="https://arxiv.org/abs/2612.35593">paper</a>, <a href="https://github.com/MiG-NJU/MiniSkydive">code</a> (ff8065f)</li>
+    <li>FlashCUA: <a href="https://cmu-l3.github.io/blog/2026/flashcua/">blog</a>, <a href="https://github.com/Pranjal2041/FlashCUA">code</a> (98aa3f4)</li>
+    <li>OpenSkydive (Mars-CRM-Agent): <a href="https://github.com/Mars-CRM-Agent/OpenSkydive">code</a> (706cc28)</li>
+    <li>SkyDuplex: <a href="https://github.com/lose4578/skyduplex">code</a> (231ef86)</li>
+    <li>AmphionLive: <a href="https://arxiv.org/abs/2612.13684">paper</a>, <a href="https://github.com/AmphionTeam/AmphionLive">code</a> (6b43961)</li>
+    <li>Coco: <a href="https://arxiv.org/abs/2611.13457">paper</a>, <a href="https://github.com/collaborative-agents/coco">code</a> (ed2d01a)</li>
+    <li>Memory for Skydive: <a href="https://github.com/HUST-AI-HYZ/memory-for-skydive">code</a> (545b7ad), <a href="https://github.com/HUST-AI-HYZ/memory-for-skydive/blob/main/docs/evaluation.md">evaluation</a></li>
+  </ul>
+</details>
+
+</main>
+<script>
+document.getElementById("theme").onclick = () => {
+  const root = document.documentElement;
+  root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark";
+  localStorage.setItem("theme", root.dataset.theme);
+};
+
+document.getElementById("groups").innerHTML = [...document.querySelectorAll("[data-group]")].map(group =>
+  `<div class="group" style="--tone:var(--${group.dataset.tone}-s)"><h3>${group.dataset.group}</h3><div class="tiles">` +
+  [...group.querySelectorAll(".system")].map(s =>
+    `<article class="tile"><h4><a href="#${s.id}">${s.querySelector("h3").textContent}</a></h4><p>${s.querySelector("summary p").innerHTML}</p>` +
+    `<p class="model">${s.dataset.model}</p>${s.querySelector(".links").outerHTML}</article>`).join("") + `</div></div>`).join("");
+
+const systems = [...document.querySelectorAll("details.system")];
+const toggle = document.getElementById("toggle");
+const label = () => { toggle.textContent = systems.every(s => s.open) ? "Collapse all systems" : "Expand all systems"; };
+toggle.onclick = () => {
+  const open = !systems.every(s => s.open);
+  systems.forEach(s => { s.open = open; });
+};
+systems.forEach(s => s.addEventListener("toggle", label));
+
+const target = hash => hash && document.querySelector(`details${hash}`);
+document.addEventListener("click", e => {
+  const section = target(e.target.closest('a[href^="#"]')?.hash);
+  if (section) section.open = true;
+});
+
+const KINDS = { in: "Input", perceive: "Perception", think: "Model that decides", gate: "Check", act: "Action", memory: "Memory and learning" };
+
+document.getElementById("legend").innerHTML =
+  Object.entries(KINDS).map(([k, name]) => `<li><i style="background:var(--${k}-f);border-color:var(--${k}-s)"></i>${name}</li>`).join("") +
+  `<li><i class="line" style="border-color:var(--act-s)"></i>Fast path</li>` +
+  `<li><i class="line" style="border-color:var(--stop);border-style:dashed"></i>Interruption</li>`;
+
+// panels: [x, y, w, h, label, labelX], drawn behind the nodes they contain
+// nodes:  [x, y, w, h, kind, title, ...subtitles]; kind "code" sets the subtitles in monospace, left-aligned
+// edges:  { p: [[x, y], ...], cls: "fast" | "stop", both, step: [x, y, number], label: [x, y, text, anchor] }
+// notes:  [x, y, text, anchor, cls]
+function fig(id, width, height, description, { panels = [], nodes, edges = [], notes = [] }) {
+  const route = p => p.map(([x, y], i) => {
+    if (!i) return `M${x} ${y}`;
+    if (i === p.length - 1) return `L${x} ${y}`;
+    const toward = ([a, b]) => {
+      const d = Math.hypot(a - x, b - y), r = Math.min(9, d / 2);
+      return `${x + (a - x) * r / d} ${y + (b - y) * r / d}`;
+    };
+    return `L${toward(p[i - 1])}Q${x} ${y} ${toward(p[i + 1])}`;
+  }).join("");
+  const head = (from, to, cls) => {
+    const a = Math.atan2(to[1] - from[1], to[0] - from[0]) * 180 / Math.PI;
+    return `<path class="head ${cls}" d="M0 0L-10 -5.5V5.5Z" transform="translate(${to}) rotate(${a})"/>`;
+  };
+  const lines = edges.map(({ p, cls = "", both }) =>
+    `<path class="halo" d="${route(p)}"/><path class="e ${cls}" d="${route(p)}"/>` +
+    head(p.at(-2), p.at(-1), cls) + (both ? head(p[1], p[0], cls) : "")).join("");
+  const boxes = nodes.map(([x, y, w, h, kind, title, ...subs]) => {
+    const code = kind === "code", rows = subs.length + (title ? 1 : 0);
+    const first = y + h / 2 - (rows - 1) * 8.5 + 5;
+    const tx = code ? x + 14 : x + w / 2, anchor = code ? "start" : "middle";
+    return `<g data-node><rect class="n" x="${x}" y="${y}" width="${w}" height="${h}" rx="8" style="fill:var(--${kind}-f);stroke:var(--${kind}-s)"${kind === "cancel" ? ' stroke-dasharray="5 5"' : ""}/>` +
+      (title ? `<text class="t" x="${tx}" y="${first}" text-anchor="${anchor}">${title}</text>` : "") +
+      subs.map((s, i) => `<text class="${code ? "c" : "s"}" x="${tx}" y="${first + 17 * (i + (title ? 1 : 0))}" text-anchor="${anchor}">${s}</text>`).join("") + `</g>`;
+  }).join("");
+  const frames = panels.map(([x, y, w, h, label, lx = x + 16]) =>
+    `<rect class="n" x="${x}" y="${y}" width="${w}" height="${h}" rx="12" style="fill:none;stroke:var(--code-s)"/>` +
+    `<text class="t" x="${lx}" y="${y + 23}">${label}</text>`).join("");
+  const text = [
+    ...edges.filter(e => e.label).map(({ label: [x, y, t, a], cls }) => [x, y, t, a, cls]),
+    ...notes,
+  ].map(([x, y, t, a = "middle", cls = ""]) => `<text class="l ${cls}" x="${x}" y="${y}" text-anchor="${a}">${t}</text>`).join("");
+  const steps = edges.filter(e => e.step).map(({ step: [x, y, n] }) =>
+    `<circle class="b" cx="${x}" cy="${y}" r="10"/><text class="bn" x="${x}" y="${y + 4}" text-anchor="middle">${n}</text>`).join("");
+  document.getElementById(id).innerHTML =
+    `<svg viewBox="0 0 ${width} ${height}" role="img" aria-label="${description}">${frames}${lines}${boxes}${text}${steps}</svg>`;
+}
+
+fig("f-timeline", 1040, 376, "Two timelines. The turn-based agent waits for the full request and then alternates screenshot, thinking and action. The Skydive-type agent listens, watches, decides and acts in parallel, and a spoken correction cancels a pending action.", {
+  nodes: [
+    [130, 36, 240, 42, "in", "You speak"],
+    [378, 36, 92, 42, "perceive", "Screenshot"],
+    [478, 36, 160, 42, "think", "Think"],
+    [646, 36, 64, 42, "act", "Act"],
+    [718, 36, 92, 42, "perceive", "Screenshot"],
+    [818, 36, 144, 42, "think", "Think"],
+    [970, 36, 64, 42, "act", "Act"],
+    [130, 136, 310, 42, "in", "\"Open my calendar and find Friday...\""],
+    [500, 136, 150, 42, "in", "\"No, Thursday\""],
+    [232, 204, 62, 42, "act", "Act"],
+    [302, 204, 62, 42, "act", "Act"],
+    [372, 204, 62, 42, "act", "Act"],
+    [442, 204, 62, 42, "act", "Act"],
+    [530, 204, 90, 42, "cancel", "Cancelled"],
+    [680, 204, 62, 42, "act", "Act"],
+    [750, 204, 62, 42, "act", "Act"],
+    [820, 204, 62, 42, "act", "Act"],
+    [170, 264, 864, 42, "think", "Decides as words and frames arrive"],
+    [130, 324, 904, 42, "perceive", "Watches the screen the whole time"],
+  ],
+  edges: [{ p: [[575, 178], [575, 204]], cls: "stop" }],
+  notes: [
+    [2, 22, "Turn-based computer use", "start", "h"], [2, 118, "Skydive-type agent", "start", "h"],
+    [2, 162, "You", "start"], [2, 230, "Hands", "start"], [2, 290, "Model", "start"], [2, 350, "Eyes", "start"],
+  ],
+});
+
+fig("f-skydive", 1040, 226, "Voice and live screen stream into one model. Safeguards sit before the desktop, and video keeps flowing while actions run.", {
+  nodes: [
+    [2, 14, 170, 60, "in", "Your voice", "raw audio stream"],
+    [2, 112, 170, 60, "in", "Your screen", "live video stream"],
+    [290, 48, 200, 90, "think", "GPT-6.1 Terra", "listens, watches and acts", "at the same time"],
+    [590, 48, 200, 90, "gate", "Safeguards", "can block an action;", "risky steps need review"],
+    [890, 48, 148, 90, "act", "Desktop", "mouse, keyboard,", "text, drawings"],
+  ],
+  edges: [
+    { p: [[172, 44], [231, 44], [231, 78], [290, 78]] },
+    { p: [[172, 142], [231, 142], [231, 108], [290, 108]] },
+    { p: [[490, 93], [590, 93]] },
+    { p: [[790, 93], [890, 93]] },
+    { p: [[964, 138], [964, 206], [87, 206], [87, 172]], label: [540, 210, "video keeps flowing while actions run"] },
+  ],
+});
+
+fig("f-sglive", 1040, 420, "The router first matches exact phrases, then asks a text-only model. Known actions go straight to the action gate. Requests that need the screen enter an executor loop of screenshot, vision model and action lines.", {
+  panels: [[312, 104, 206, 208, "Router: text only"], [580, 158, 246, 252, "Executor: loops until done"]],
+  nodes: [
+    [2, 204, 100, 60, "in", "You speak"],
+    [136, 204, 140, 60, "perceive", "Qwen3-ASR", "speech to text"],
+    [328, 138, 174, 62, "code", "Exact phrase?", "no model call"],
+    [328, 232, 174, 62, "think", "Qwen3.8-27B", "picks one tool"],
+    [328, 354, 174, 48, "in", "Ignore", "not a request"],
+    [596, 46, 214, 76, "act", "One fast action", "open an app, press a key", "or type dictated text"],
+    [596, 194, 214, 70, "code", "", "click 412 230 Search", "type SGLang", "enter"],
+    [596, 286, 214, 48, "think", "Vision model", "writes a few lines"],
+    [596, 356, 214, 40, "perceive", "Screenshot"],
+    [872, 170, 166, 92, "gate", "Action gate", "send, submit, delete,", "pay: wait for a \"yes\""],
+    [872, 348, 166, 56, "act", "Computer", "browser or desktop"],
+  ],
+  edges: [
+    { p: [[102, 234], [136, 234]] },
+    { p: [[276, 234], [295, 234], [295, 169], [328, 169]] },
+    { p: [[415, 200], [415, 232]], label: [423, 221, "no match", "start"] },
+    { p: [[415, 294], [415, 354]] },
+    { p: [[502, 250], [552, 250], [552, 84], [596, 84]], cls: "fast" },
+    { p: [[502, 160], [552, 160], [552, 84], [596, 84]], cls: "fast" },
+    { p: [[502, 278], [580, 278]], label: [546, 271, "look"] },
+    { p: [[703, 356], [703, 334]] },
+    { p: [[703, 286], [703, 264]] },
+    { p: [[810, 229], [872, 229]] },
+    { p: [[810, 84], [930, 84], [930, 170]], cls: "fast" },
+    { p: [[955, 262], [955, 348]] },
+    { p: [[872, 376], [810, 376]] },
+    { p: [[52, 204], [52, 20], [990, 20], [990, 170]], cls: "stop", label: [520, 24, "new speech pauses actions; \"stop\" or a new request cancels them"] },
+  ],
+  notes: [[206, 286, "works ahead after 0.25 s"], [206, 303, "of silence, commits at 0.6 s"]],
+});
+
+fig("f-freefall", 1040, 366, "The planner model writes command lines that pass a safety gate. A small decision model is called at four moments: whether speech is for the agent, whether the plan is stale, whether a command is risky, and whether the task is done.", {
+  panels: [[2, 262, 1036, 98, "Decision model: small and fast, called at four moments", 350]],
+  nodes: [
+    [2, 100, 170, 84, "in", "Your voice", "partial transcript,", "about every second"],
+    [236, 100, 176, 84, "think", "Planner model", "large, sees the screen"],
+    [470, 100, 170, 84, "code", "", "click 412 230", "type \"Anna\"", "press return"],
+    [704, 100, 150, 84, "gate", "Safety gate", "rules, risk score,", "confirmation"],
+    [914, 100, 124, 84, "act", "Desktop"],
+    [12, 298, 188, 48, "think", "For me? Complete?"],
+    [234, 298, 180, 48, "think", "Is the plan stale?"],
+    [694, 298, 170, 48, "think", "Is this risky?"],
+    [890, 298, 138, 48, "think", "Is it done?"],
+  ],
+  edges: [
+    { p: [[172, 142], [236, 142]] },
+    { p: [[412, 142], [470, 142]] },
+    { p: [[640, 142], [704, 142]] },
+    { p: [[854, 142], [914, 142]] },
+    { p: [[87, 100], [87, 62], [555, 62], [555, 100]], cls: "fast", label: [205, 66, "exact phrase, no model"] },
+    { p: [[976, 100], [976, 22], [324, 22], [324, 100]], label: [650, 26, "changed frames"] },
+    { p: [[87, 184], [87, 298]], both: true, label: [97, 226, "yes: start early", "start"] },
+    { p: [[324, 184], [324, 298]], both: true, label: [334, 226, "yes: plan again", "start"] },
+    { p: [[779, 184], [779, 298]], both: true, label: [789, 226, "high: ask you", "start"] },
+    { p: [[960, 184], [960, 298]], both: true, label: [970, 226, "yes: stop", "start"] },
+  ],
+  notes: [[555, 204, "each line runs while the next is written"]],
+});
+
+fig("f-mini", 1040, 366, "Speech and screen changes update a shared context. System 1 reads it and acts without reasoning. System 2 then reasons over the new screen and writes a plan back into the context.", {
+  panels: [[478, 34, 224, 252, "One vision-language model"]],
+  nodes: [
+    [2, 72, 150, 76, "in", "Speech", "partial words"],
+    [2, 194, 150, 76, "in", "Screen", "changed frames"],
+    [216, 72, 186, 198, "memory", "Shared context", "goal and latest words", "recent frames", "actions and results", "plans"],
+    [496, 72, 188, 76, "think", "System 1", "reasoning off,", "short action burst"],
+    [496, 194, 188, 76, "think", "System 2", "reasoning on,", "checks and plans"],
+    [776, 72, 124, 76, "act", "Action queue", "runs line by line"],
+    [952, 72, 86, 198, "act", "Computer"],
+    [216, 312, 186, 44, "memory", "Archive on disk"],
+  ],
+  edges: [
+    { p: [[152, 110], [216, 110]] },
+    { p: [[152, 232], [216, 232]] },
+    { p: [[402, 110], [496, 110]], cls: "fast", step: [440, 110, 1] },
+    { p: [[684, 110], [776, 110]], cls: "fast", step: [736, 110, 2] },
+    { p: [[900, 110], [952, 110]], cls: "fast" },
+    { p: [[952, 232], [684, 232]], step: [800, 232, 3], label: [874, 224, "new screen"] },
+    { p: [[496, 232], [402, 232]], step: [452, 232, 4], label: [440, 212, "plan"] },
+    { p: [[309, 270], [309, 312]] },
+    { p: [[402, 334], [590, 334], [590, 270]], label: [500, 338, "recall_history"] },
+    { p: [[77, 72], [77, 16], [838, 16], [838, 72]], cls: "stop", label: [440, 20, "new speech clears the commands that have not run"] },
+  ],
+});
+
+fig("f-flash", 1040, 332, "One turn takes about 100 milliseconds: capture and upload 25, read the image 16, read the context 20, write the action 19, return and run 20. Each stage is linked to the techniques that shorten it. The next screenshot then starts a new turn.", {
+  panels: [[2, 104, 260, 112, "Your computer"], [268, 104, 562, 112, "GPU server"], [836, 104, 202, 112, "Your computer"]],
+  nodes: [
+    [438, 34, 196, 46, "in", "Your request", "joins the next turn"],
+    [12, 142, 242, 62, "perceive", "Capture and upload", "about 25 ms"],
+    [278, 142, 156, 62, "perceive", "Read the image", "16 ms"],
+    [442, 142, 192, 62, "think", "Read the context", "20 ms"],
+    [642, 142, 178, 62, "think", "Write the action", "about 19 ms"],
+    [846, 142, 184, 62, "act", "Return and run", "about 20 ms"],
+    [12, 262, 242, 64, "in", "Send less", "only changed parts of the", "screen, over open QUIC"],
+    [278, 262, 156, 64, "in", "Read ahead", "new frames, before", "you ask"],
+    [442, 262, 192, 64, "in", "Compact when idle", "old screenshots are", "shrunk in advance"],
+    [642, 262, 178, 64, "in", "Write less, faster", "short RIL actions,", "custom kernels"],
+    [846, 262, 184, 64, "in", "Run while writing", "text is typed as", "it arrives"],
+  ],
+  edges: [
+    { p: [[254, 173], [278, 173]] },
+    { p: [[434, 173], [442, 173]] },
+    { p: [[634, 173], [642, 173]] },
+    { p: [[820, 173], [846, 173]] },
+    { p: [[538, 80], [538, 142]] },
+    { p: [[990, 142], [990, 14], [200, 14], [200, 142]], label: [780, 18, "the next screenshot starts a new turn"] },
+    ...[230, 356, 538, 731, 938].map(x => ({ p: [[x, 262], [x, 204]], cls: "fast" })),
+  ],
+  notes: [[2, 244, "What shortens each stage", "start", "h"]],
+});
+
+fig("f-mars", 1040, 316, "An agent sends one act call with a whole plan. OpenSkydive runs each step in a background window, checks the result locally, moves to the next step and replies once.", {
+  panels: [[290, 8, 530, 284, "OpenSkydive, on your machine"]],
+  nodes: [
+    [2, 84, 160, 80, "think", "Any agent", "Claude Code, Codex", "or built-in planner"],
+    [310, 50, 190, 116, "code", "Plan", "click 7", "click ×", "click 8", "wait until \"56\""],
+    [594, 62, 206, 64, "act", "Run one step", "without moving your mouse"],
+    [594, 182, 206, 84, "gate", "Check the result", "accessibility text, frame", "hash or a vision model"],
+    [890, 62, 148, 64, "act", "App window", "in the background"],
+  ],
+  edges: [
+    { p: [[162, 110], [310, 110]], label: [226, 102, "one act call"] },
+    { p: [[500, 94], [594, 94]] },
+    { p: [[800, 94], [890, 94]] },
+    { p: [[964, 126], [964, 224], [800, 224]], label: [900, 216, "new state"] },
+    { p: [[594, 210], [548, 210], [548, 112], [594, 112]], cls: "fast", label: [540, 194, "next step", "end"] },
+    { p: [[697, 266], [697, 304], [82, 304], [82, 164]], label: [390, 308, "one reply: the final state, or the step that failed"] },
+  ],
+});
+
+fig("f-duplex", 1040, 330, "A single token stream interleaves the goal, screen patches, thinking, actions and receipts. New patches arrive between two parts of a thought. A guard rejects an action whose target moved.", {
+  panels: [[2, 108, 1036, 108, "One token stream, read and written by a single 4B model", 440]],
+  nodes: [
+    [2, 12, 160, 58, "in", "Screen", "30 frames a second"],
+    [222, 12, 190, 58, "perceive", "Dual-Key Gate", "keeps changed patches"],
+    [12, 146, 70, 58, "in", "Goal"],
+    [90, 146, 92, 58, "perceive", "Patches"],
+    [190, 146, 108, 58, "think", "&lt;think&gt;", "form a plan"],
+    [306, 146, 108, 58, "perceive", "New patches", "a dialog opens"],
+    [422, 146, 116, 58, "think", "...&lt;/think&gt;", "change the plan"],
+    [546, 146, 86, 58, "act", "&lt;|act|&gt;", "click"],
+    [640, 146, 124, 58, "gate", "[ack] rejected", "target moved"],
+    [772, 146, 86, 58, "act", "&lt;|act|&gt;", "aim again"],
+    [866, 146, 94, 58, "gate", "[ack]", "dispatched"],
+    [968, 146, 62, 58, "think", "wait"],
+    [590, 262, 236, 58, "gate", "Fresh-Frame Guard", "has the target changed?"],
+    [936, 262, 102, 58, "act", "Desktop"],
+  ],
+  edges: [
+    { p: [[162, 41], [222, 41]] },
+    { p: [[250, 70], [250, 92], [136, 92], [136, 146]] },
+    { p: [[360, 70], [360, 146]], label: [370, 94, "mid-thought", "start"] },
+    { p: [[610, 204], [610, 262]] },
+    { p: [[702, 262], [702, 204]], cls: "stop" },
+    { p: [[806, 204], [806, 262]] },
+    { p: [[826, 278], [900, 278], [900, 204]] },
+    { p: [[826, 304], [936, 304]] },
+  ],
+});
+
+fig("f-amphion", 1040, 366, "The voice model hears raw audio and writes one output: first a named tool call, then a short reply. The Mac resolves and runs the call while the reply is still being written. Tasks that need the screen go to a vision model after consent.", {
+  panels: [[400, 50, 246, 208, "One output, written in order"]],
+  nodes: [
+    [2, 104, 120, 72, "in", "Your voice", "raw audio"],
+    [176, 84, 176, 112, "think", "VoiceControl-9B", "no transcript;", "keeps listening", "while it writes"],
+    [414, 88, 218, 76, "code", "1. Tool call", "switch_to_tab", "title: YouTube"],
+    [414, 194, 218, 52, "act", "2. Short reply", "text on screen"],
+    [718, 88, 152, 76, "gate", "Mac checks", "finds the target,", "asks if required"],
+    [942, 88, 96, 76, "act", "App"],
+    [414, 298, 150, 60, "gate", "You agree", "to share the screen"],
+    [632, 298, 156, 60, "think", "Qwen3-VL-4B", "reads a screenshot"],
+    [902, 298, 136, 60, "act", "Answer", "on screen"],
+  ],
+  edges: [
+    { p: [[122, 140], [176, 140]] },
+    { p: [[352, 126], [414, 126]], cls: "fast" },
+    { p: [[523, 164], [523, 194]] },
+    { p: [[632, 126], [718, 126]], cls: "fast" },
+    { p: [[870, 126], [942, 126]], cls: "fast" },
+    { p: [[990, 88], [990, 24], [264, 24], [264, 84]], label: [780, 28, "tool result"] },
+    { p: [[264, 196], [264, 328], [414, 328]], label: [274, 268, "needs the screen", "start"] },
+    { p: [[564, 328], [632, 328]] },
+    { p: [[788, 328], [902, 328]] },
+    { p: [[754, 298], [754, 164]], label: [764, 236, "proposed action", "start"] },
+  ],
+  notes: [[794, 186, "acts before the reply is finished", "start"]],
+});
+
+fig("f-coco", 1040, 384, "The Observer Agent turns screenshots and retrieved memory into four fields. A yes wakes the Execution Agent. The user's reaction and missed moments are reviewed and used to update the observer while the computer is idle.", {
+  panels: [[2, 8, 790, 204, "Observe: always on, on your device"], [2, 246, 790, 130, "Learn: while the computer is idle"]],
+  nodes: [
+    [18, 66, 140, 84, "in", "Screenshots", "changed frames", "and input events"],
+    [212, 66, 144, 84, "think", "Observer Agent", "small vision model"],
+    [412, 48, 160, 120, "code", "Output", "observation", "user intent", "rationale", "support: yes/no"],
+    [628, 66, 148, 84, "memory", "Memory", "past outputs and", "facts about you"],
+    [852, 66, 186, 84, "act", "Execution Agent", "any preferred agent,", "can search memory"],
+    [852, 272, 186, 84, "in", "Your reaction", "engage or dismiss"],
+    [566, 286, 210, 64, "think", "Self-review", "rewrites wrong decisions"],
+    [300, 286, 206, 64, "memory", "Adaptation", "LoRA or prompt update"],
+  ],
+  edges: [
+    { p: [[158, 108], [212, 108]] },
+    { p: [[356, 108], [412, 108]] },
+    { p: [[572, 108], [628, 108]] },
+    { p: [[684, 150], [684, 192], [300, 192], [300, 150]], label: [492, 196, "recent and relevant entries"] },
+    { p: [[492, 48], [492, 26], [945, 26], [945, 66]], cls: "fast", label: [650, 30, "only if support = yes"] },
+    { p: [[776, 108], [852, 108]], both: true },
+    { p: [[945, 150], [945, 272]] },
+    { p: [[852, 314], [776, 314]] },
+    { p: [[740, 150], [740, 286]], label: [730, 234, "missed moments", "end"] },
+    { p: [[566, 318], [506, 318]] },
+    { p: [[300, 318], [248, 318], [248, 150]], label: [258, 234, "updated observer", "start"] },
+  ],
+});
+
+fig("f-memory", 1040, 392, "Before a task, a recall router searches the MIRIX memory and passes matching records to the desktop agent as a hint. After the task, the result and screenshots enter a queue on disk, and a vision model writes new records into the same memory.", {
+  panels: [[2, 8, 1036, 134, "Before the task: recall"], [2, 270, 1036, 114, "After the task: save in the background", 372]],
+  nodes: [
+    [18, 52, 150, 72, "in", "Your request"],
+    [240, 52, 180, 72, "gate", "Recall router", "every task, or only", "if it mentions the past"],
+    [500, 52, 180, 72, "perceive", "Keyword search", "whole request, then", "single keywords"],
+    [820, 52, 202, 72, "think", "Desktop agent", "plans and acts as before"],
+    [400, 174, 300, 66, "memory", "MIRIX memory", "events, facts, procedures, documents"],
+    [820, 304, 202, 66, "in", "Task record", "request, outcome, screenshots"],
+    [500, 304, 180, 66, "memory", "Queue on disk", "retries after a failure"],
+    [200, 304, 180, 66, "think", "Memory writer", "vision model"],
+  ],
+  edges: [
+    { p: [[168, 88], [240, 88]] },
+    { p: [[420, 88], [500, 88]] },
+    { p: [[330, 52], [330, 28], [921, 28], [921, 52]], cls: "fast", label: [640, 32, "no recall needed"] },
+    { p: [[680, 88], [820, 88]], label: [750, 78, "private hint"] },
+    { p: [[590, 174], [590, 124]], label: [600, 160, "matching records", "start"] },
+    { p: [[921, 124], [921, 304]], label: [911, 212, "task ends", "end"] },
+    { p: [[820, 337], [680, 337]] },
+    { p: [[500, 337], [380, 337]] },
+    { p: [[290, 304], [290, 207], [400, 207]], label: [280, 254, "new records", "end"] },
+  ],
+});
+
+const MARKS = {
+  y: ["Built in", "--yes", "M5 14l6 6L21 7"],
+  p: ["Partial", "--part", "M5 14l6 6L21 7M20 20h.01"],
+  n: ["Not found", "--no", "M7 7l12 12M19 7L7 19"],
+  u: ["Not documented", "--soft", "M8 13h10"],
+};
+const mark = k => `<svg class="m" viewBox="0 0 26 26" role="img" aria-label="${MARKS[k][0]}"><path style="stroke:var(${MARKS[k][1]})" d="${MARKS[k][2]}"/></svg>`;
+document.getElementById("key").innerHTML = Object.keys(MARKS).map(k => `<span>${mark(k)}${MARKS[k][0]}</span>`).join("");
+
+const CAPABILITIES = [
+  ["Continuous perception", "new speech and screen content reach the model while it works", true],
+  ["Low-latency action", "acts before the full response is ready"],
+  ["User control", "can be stopped and redirected, and asks before risky steps"],
+  ["Outcome verification", "checks the new state before it reports success"],
+  ["Personal memory", "infers and updates what the user usually wants", true],
+  ["Initiative", "offers useful help that nobody requested", true],
+];
+const ROWS = [
+  ["skydive", "Skydive", "closed, reference", "y", "y", "y", "u", "u", "u"],
+  ["freefall", "Freefall", "40.5k stars", ["p", "screen changes trigger a new plan"], "y", ["p", "stop first, then ask again"], "y", ["p", "recent tasks, stated preferences"], "n"],
+  ["sglive", "SGLive", "2.4k stars", ["p", "speech interrupts, screen read per step"], "y", "y", "y", "n", "n"],
+  ["miniskydive", "MiniSkydive", "720 stars", ["p", "always watching, read at the next call"], "y", ["p", "approval by prompt rules"], "y", ["p", "searchable history"], ["p", "alerts set up in advance"]],
+  ["amphionlive", "AmphionLive Desktop", "476 stars", ["p", "audio only"], "y", "y", ["p", "dispatch status"], "n", "n"],
+  ["mars", "OpenSkydive", "291 stars", ["n", "reads the window between calls"], ["p", "waits for the plan, then runs it locally"], ["p", "approval in the task API only"], "y", ["p", "last 8 runs"], "n"],
+];
+const shade = j => CAPABILITIES[j][2] ? ' class="focus"' : "";
+document.getElementById("matrix").innerHTML =
+  `<thead><tr><th scope="col" rowspan="2">System</th><th scope="colgroup" colspan="4">Real-time control</th><th scope="colgroup" colspan="2">Adaptation to the user</th></tr><tr>` +
+  CAPABILITIES.map(([name, meaning], j) => `<td${shade(j)}><b>${name}</b><small>${meaning}</small></td>`).join("") + `</tr></thead><tbody>` +
+  ROWS.map(([anchor, name, note, ...cells], i) => `<tr${i ? "" : ' class="ref"'}><th scope="row"><a href="#${anchor}">${name}</a><small>${note}</small></th>` +
+    cells.map((c, j) => { const [k, why] = [].concat(c); return `<td${shade(j)}>${mark(k)}${why ? `<small>${why}</small>` : ""}</td>`; }).join("") + `</tr>`).join("") + `</tbody>`;
+
+const linked = target(location.hash);
+if (linked) {
+  linked.open = true;
+  linked.scrollIntoView();
+}
+</script>
+</body>
+</html>
