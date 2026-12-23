@@ -1,6 +1,6 @@
 # Benchmark results
 
-[README](README.md) · [System notes](SYSTEMS.md) · [Diagrams](diagrams/README.md)
+[README](README.md) · [System notes](SYSTEMS.md) · [Visual background study](diagrams/skydive-background.html)
 
 Scores reported by the authors of each paper. The [benchmark table](README.md#benchmarks) in the README describes the benchmarks. Settings differ between papers, so compare numbers within one row.
 

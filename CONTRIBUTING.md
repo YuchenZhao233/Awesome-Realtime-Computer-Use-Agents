@@ -20,14 +20,6 @@ Turn-based computer-use agents belong here only when a realtime project builds o
 4. Write "not documented" when the source is silent. Use "partial" only with a short reason.
 5. Label numbers reported by a project's own authors as such.
 
-## Changing a diagram
-
-The SVG files in `diagrams/` are generated. Edit the figure in `diagrams/landscape.html` or `diagrams/skydive-background.html`, then export the light and dark versions with Chrome or Edge:
-
-```sh
-python diagrams/export_figures.py path/to/browser
-```
-
 ## Commit messages
 
 Use one topic per commit, for example `Add SkyDuplex to native duplex models`.

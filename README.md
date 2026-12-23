@@ -27,7 +27,7 @@ A realtime computer-use agent keeps watching and listening while it thinks, spea
 - [Tools for Building Your Own](#tools-for-building-your-own)
 - [Contributing](#contributing)
 
-**Companion pages:** [System notes](SYSTEMS.md) explain how each system works · [Diagrams](diagrams/README.md) show the main mechanisms · [Benchmark results](BENCHMARKS.md) collect reported scores
+**Companion pages:** [System notes](SYSTEMS.md) explain how each system works · [Benchmark results](BENCHMARKS.md) collect reported scores · [Visual background study](diagrams/skydive-background.html) shows the main mechanisms in diagrams (download it and open it in a browser)
 
 ## OpenAI Skydive
 

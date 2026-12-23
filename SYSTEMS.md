@@ -1,6 +1,6 @@
 # System notes
 
-[README](README.md) · [Benchmarks](BENCHMARKS.md) · [Diagrams](diagrams/README.md)
+[README](README.md) · [Benchmarks](BENCHMARKS.md) · [Visual background study](diagrams/skydive-background.html)
 
 How eleven open systems work at module level, with Skydive as the reference. The notes come from papers, documentation and source code read on 22 and 23 December 2026. None of the systems was run for this comparison. Shorter descriptions of 14 more projects are under [Other systems](#other-systems).
 
