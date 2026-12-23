@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Skydive-type agents: background study</title>
+<title>Skydive-type realtime agents: a background study</title>
 <script>
 document.documentElement.dataset.theme =
   localStorage.getItem("theme") ?? (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
@@ -189,7 +189,7 @@ svg .c { font-family: Consolas, "SF Mono", Menlo, monospace; font-size: 13px; fi
 <main>
 
 <header>
-  <h1>How Skydive-type realtime agents work</h1>
+  <h1>Skydive-type realtime agents: a background study</h1>
   <p class="lead">OpenAI launched Skydive on 14 December 2026, and open versions followed within days. This page covers nine open systems: how each one works, how the most popular ones compare, and which gaps are still open.</p>
 </header>
 
@@ -833,7 +833,7 @@ document.getElementById("matrix").innerHTML =
 // Chinese version. BLOCKS_ZH and SYSTEMS_ZH replace whole paragraphs, matched by selector and order.
 // TERMS_ZH replaces short strings, matched by their exact English text. Figures and anything missing stay in English.
 const BLOCKS_ZH = {
-  "h1": "Skydive 类实时 agent 是怎么工作的",
+  "h1": "Skydive 类实时 agent 背景调研",
   "main > header .lead": "OpenAI 在 2026 年 12 月 14 日发布了 Skydive，几天之内就出现了一批开源版本。本页介绍九个开源系统：每个系统怎么工作，最受关注的几个有什么异同，以及还有哪些问题没有解决。",
   "#overview .intro": "实时模型（realtime model）在产生输出的同时，会持续接收语音或视频。前两组的区别在于主循环是否需要这样的模型。点击名称可以打开对应的小节。",
   "#idea > .intro": "传统的 computer use agent 是一轮一轮进行的：等你把请求说完，截图，思考，执行，然后重新开始。Skydive 类 agent 会让这些步骤重叠进行。",
@@ -1038,7 +1038,7 @@ function setLanguage(lang) {
   }
   drawGroups();
   if (chinese) {
-    swap(document, "title", "Skydive 类 agent：背景研究");
+    swap(document, "title", "Skydive 类实时 agent 背景调研");
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     while (walker.nextNode()) {
       const node = walker.currentNode, text = node.data.trim();
