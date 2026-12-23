@@ -51,8 +51,9 @@ body::after { height: 100%; background: radial-gradient(var(--dot) 1px, transpar
 .bar nav { display: flex; gap: 20px; overflow-x: auto; white-space: nowrap; }
 .bar a { color: var(--soft); text-decoration: none; }
 .bar a:hover { color: var(--ink); }
-#theme { margin-left: auto; flex: none; display: inline-flex; align-items: center; gap: 7px; padding: 5px 12px; border: 1px solid var(--line); border-radius: 99px; background: var(--page); color: var(--ink); font: inherit; cursor: pointer; }
-#theme:hover { border-color: var(--wire); }
+.switch { flex: none; display: inline-flex; align-items: center; gap: 7px; padding: 5px 12px; border: 1px solid var(--line); border-radius: 99px; background: var(--page); color: var(--ink); font: inherit; cursor: pointer; }
+.switch:hover { border-color: var(--wire); }
+#language { margin-left: auto; margin-right: -10px; }
 #theme svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 [data-theme="light"] .to-light, [data-theme="dark"] .to-dark { display: none; }
 :focus-visible { outline: 2px solid var(--perceive-s); outline-offset: 2px; }
@@ -154,6 +155,8 @@ svg .c { font-family: Consolas, "SF Mono", Menlo, monospace; font-size: 13px; fi
 .n { stroke-width: 1.5; }
 .b { fill: var(--ink); }
 .bn { font-size: 12px; font-weight: 700; fill: var(--page); }
+:lang(zh) body { line-height: 1.7; }
+:lang(zh) :is(h1, h2, h3, h4) { line-height: 1.3; }
 @media (max-width: 760px) {
   main { padding: 32px 16px 56px; }
   .bar div { padding: 0 16px; }
@@ -177,7 +180,8 @@ svg .c { font-family: Consolas, "SF Mono", Menlo, monospace; font-size: 13px; fi
     <a href="#scores">Scores</a>
     <a href="#sources">Sources</a>
   </nav>
-  <button id="theme" type="button">
+  <button class="switch" id="language" type="button" lang="zh-CN">中文</button>
+  <button class="switch" id="theme" type="button">
     <svg class="to-light" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg><span class="to-light">Light</span>
     <svg class="to-dark" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"/></svg><span class="to-dark">Dark</span>
   </button>
@@ -432,15 +436,17 @@ document.getElementById("theme").onclick = () => {
   localStorage.setItem("theme", root.dataset.theme);
 };
 
-document.getElementById("groups").innerHTML = [...document.querySelectorAll("[data-group]")].map(group =>
-  `<div class="group" style="--tone:var(--${group.dataset.tone}-s)"><h3>${group.dataset.group}</h3><div class="tiles">` +
-  [...group.querySelectorAll(".system")].map(s =>
-    `<article class="tile"><h4><a href="#${s.id}">${s.querySelector("h3").textContent}</a></h4><p>${s.querySelector("summary p").innerHTML}</p>` +
-    `<p class="model">${s.dataset.model}</p>${s.querySelector(".links").outerHTML}</article>`).join("") + `</div></div>`).join("");
+const drawGroups = () => {
+  document.getElementById("groups").innerHTML = [...document.querySelectorAll("[data-group]")].map(group =>
+    `<div class="group" style="--tone:var(--${group.dataset.tone}-s)"><h3>${group.dataset.group}</h3><div class="tiles">` +
+    [...group.querySelectorAll(".system")].map(s =>
+      `<article class="tile"><h4><a href="#${s.id}">${s.querySelector("h3").textContent}</a></h4><p>${s.querySelector("summary p").innerHTML}</p>` +
+      `<p class="model">${s.dataset.model}</p>${s.querySelector(".links").outerHTML}</article>`).join("") + `</div></div>`).join("");
+};
 
 const systems = [...document.querySelectorAll("details.system")];
 const toggle = document.getElementById("toggle");
-const label = () => { toggle.textContent = systems.every(s => s.open) ? "Collapse all systems" : "Expand all systems"; };
+const label = () => { toggle.textContent = say(systems.every(s => s.open) ? "Collapse all systems" : "Expand all systems"); };
 toggle.onclick = () => {
   const open = !systems.every(s => s.open);
   systems.forEach(s => { s.open = open; });
@@ -823,6 +829,235 @@ document.getElementById("matrix").innerHTML =
   CAPABILITIES.map(([name, meaning], j) => `<td${shade(j)}><b>${name}</b><small>${meaning}</small></td>`).join("") + `</tr></thead><tbody>` +
   ROWS.map(([anchor, name, note, ...cells], i) => `<tr${i ? "" : ' class="ref"'}><th scope="row"><a href="#${anchor}">${name}</a><small>${note}</small></th>` +
     cells.map((c, j) => { const [k, why] = [].concat(c); return `<td${shade(j)}>${mark(k)}${why ? `<small>${why}</small>` : ""}</td>`; }).join("") + `</tr>`).join("") + `</tbody>`;
+
+// Chinese version. BLOCKS_ZH and SYSTEMS_ZH replace whole paragraphs, matched by selector and order.
+// TERMS_ZH replaces short strings, matched by their exact English text. Figures and anything missing stay in English.
+const BLOCKS_ZH = {
+  "h1": "Skydive 类实时 agent 是怎么工作的",
+  "main > header .lead": "OpenAI 在 2026 年 12 月 14 日发布了 Skydive，几天之内就出现了一批开源版本。本页介绍九个开源系统：每个系统怎么工作，最受关注的几个有什么异同，以及还有哪些问题没有解决。",
+  "#overview .intro": "实时模型（realtime model）在产生输出的同时，会持续接收语音或视频。前两组的区别在于主循环是否需要这样的模型。点击名称可以打开对应的小节。",
+  "#idea > .intro": "传统的 computer use agent 是一轮一轮进行的：等你把请求说完，截图，思考，执行，然后重新开始。Skydive 类 agent 会让这些步骤重叠进行。",
+  "#idea .pair .intro": [
+    "据 OpenAI 介绍，Skydive 比 ChatGPT 之前的 computer use 快 10 倍以上。在 OSWorld 2.1 上，完成一个任务从 11 分钟缩短到约 2 分钟，准确率相近。开源系统主要靠五种办法节省时间：",
+    "全双工（full-duplex）是指输入和输出同时进行。Agent 在执行动作时仍然在听、在看，听到的内容可以改变它接下来做什么。下面这些系统做到的程度各不相同：",
+  ],
+  "#idea .pair li": [
+    "缩短每一轮：推理更快，动作写得更短，传输的数据更少。",
+    "遇到简单命令时，不截图，甚至不调用模型。",
+    "每写完一行动作就立即执行。",
+    "先行动，后推理。",
+    "一次模型调用发出多个步骤，在本地逐步检查。",
+    "新的语音可以停止正在执行的任务，或改变它的方向。",
+    "一句话还没说完，工作就已经开始。",
+    "模型自己的输出进行到一半时，新的输入就能传给它。",
+  ],
+  "#idea > .foot": "时间线是简化的示意图。前两种程度可以靠调度普通模型来实现，第三种需要实时模型。",
+  "#skydive > .intro": "实时屏幕视频和原始音频直接传入 GPT-6.1 Terra。你还在描述任务时，它就可以开始第一步；执行动作期间，它也一直能看到屏幕。",
+  "#skydive .points li": [
+    "OpenAI 重做了流式推理，也重做了连接模型和电脑的软件。",
+    "任务进行到一半，你可以改变方向。你的输入优先，所以一动鼠标就能接管控制。",
+    "在发送消息、永久删除文件等步骤之前，Skydive 会暂停，等待审核。",
+  ],
+  "#ordinary > .intro": "这些 harness 调用的是普通模型。它们的速度和重叠执行来自对模型调用的调度和部署方式。SGLive、Freefall 和 OpenSkydive 也可以选择接入实时模型。",
+  "#realtime > .intro": "这些系统的主循环依赖一个为持续输入而训练的模型。每个系统仍然需要 harness 来负责执行和检查。",
+  "#proactive > .intro": "Coco 分步观察屏幕，学习什么时候该提供帮助，再调用另一个 agent 完成工作。",
+  "#memory > .intro": "Memory for Skydive 为现有的 Skydive 类 agent 加上长期记忆。",
+  "#next .directions h3": ["感知和推理轮流进行", "持续计算很贵", "记忆记录了事件，但没有对用户建模", "Agent 等着用户开口"],
+  "#next .directions p": [
+    "普通的模型调用读取的是固定的输入。新的语音或屏幕变化只能等到下一次调用，或者取消当前这一次。因此 agent 可能会按过时的画面行动，或者丢掉还没完成的推理。",
+    "实时 agent 即使没有事情可做，也在消耗算力。Skydive 把聆听的时间也计入用量，以 Default 速度运行一小时所用的 credits，相当于 GPT-6.1 Terra 上 1.2 亿个未缓存的输入 token。更好的工程实现可以降低每次调用的成本。了解用户能否同时减少调用次数，仍是一个开放的问题。",
+    "下面五个系统中，有三个会保存过去的任务、用户说明过的偏好或会话历史。我们没有发现哪个系统会从行为中推断习惯，并随时间更新。Memory for Skydive 增加了可搜索的历史工作记录，学习偏好还在它的路线图上。Coco 会推断关于用户的事实，但它不实时操作电脑。",
+    "下面五个系统都是按请求行动的，其中 MiniSkydive 还可以监视事先设定的条件。没有一个会自己判断某次帮助是否值得打断用户。Coco 会从用户的反应中学习如何做这个判断。",
+  ],
+  "#next > .intro": "这五个是上述系统中截至 2026 年 12 月 22 日 GitHub star 最多的，并以 Skydive 作为参照。带底色的几列对应上面的三个问题。",
+  "#next > .foot": "依据论文、文档和代码整理。除非另有说明，每一行描述的都是默认模式。SGLive 的 star 数是整个 SGLang-Omni 仓库的。MiniSkydive 论文称 Freefall 没有状态、也不做验证，但我们读到的 Freefall 代码里有完成检查和少量记忆。",
+  "#scores .intro": "Skydive-Arena 的平均分，共 13 个交互式桌面任务，分数越高越好。",
+  "#scores .foot": "由 MiniSkydive 作者在自己的 benchmark 上测得，使用的是各仓库 2026 年 12 月 18 日的版本。在普通的 OSWorld-Verified 任务上，MiniSkydive 和基线 agent 几乎持平（47.5% 和 47.2%）。",
+  "#sources .intro": "阅读时间为 2026 年 12 月 22 日和 23 日。代码版本以 commit 标注。速度数字来自各项目在自己硬件上的测试。",
+};
+const SYSTEMS_ZH = {
+  "sglive": {
+    lead: "只看文字的 router 自己执行动作，或者调用能看屏幕的 executor。",
+    body: "SGLive 先判断一个请求需要多少工作，再交给能够处理它的、成本最低的路径。简单命令只靠文字就能执行，更难的任务才会启动读取屏幕的循环。新的语音会立即暂停动作，修改后的请求会取消旧的请求。",
+    points: [
+      "<b>只看文字的路由：</b>像 “undo” 这样的固定命令直接匹配预设的模式，不需要模型。其他请求由 Qwen3.8-27B 阅读转写文字，在不看截图的情况下选择一个工具。只有 <code>look</code> 工具才会启动读取屏幕的较慢循环。",
+      "<b>流式动作行：</b>executor 写出简短的文本命令，默认每张截图最多四条。每行一写完就执行，所以一张截图就足够填写表单里的好几个字段。",
+      "<b>过期点击检查：</b>点击之前，SGLive 会重新截图，比较目标周围的区域。如果这个区域变了，就跳过这次点击，由模型重新定位。",
+    ],
+    built: "Gateway 使用 Python 和 FastAPI，模型部署使用 SGLang-Omni 和 SGLang，浏览器控制使用 Playwright。桌面控制使用 macOS 和 Windows 的原生接口。",
+  },
+  "freefall": {
+    lead: "小型决策模型快速回答简短的问题，大型 planner 负责写命令。",
+    body: "Freefall 把判断和规划分开。大型 planner 看屏幕、写命令，旁边有一个又小又快的模型回答简短的是非题。这样 planner 就不用为每个小决定花掉一轮。",
+    points: [
+      "<b>小型决策模型：</b>默认使用 GPT-6 Luna，回答四个简短的问题：这句话是对 agent 说的吗？计划过时了吗？这条命令有风险吗？任务完成了吗？每个回答都是一个分数，再由阈值决定下一步怎么做。",
+      "<b>流式命令：</b>planner 每行写一条命令。每一行先经过规则检查和风险评分，必要时请你确认，然后在下一行还在写的时候就执行。",
+      "<b>过时计划监测：</b>planner 写命令时，有一个监测程序留意不是由 Freefall 引起的屏幕变化。如果决策模型认为计划已经过时，这一轮就会停止，planner 根据新的画面重新开始。",
+    ],
+    built: "Agent 使用 Python，Mac 应用使用 Swift，Windows 和 Linux 客户端使用 Rust。其他 agent 可以通过 MCP（一种通用的 agent 工具协议）接入。",
+  },
+  "miniskydive": {
+    lead: "同一个模型先不经推理直接行动，再对结果进行推理。",
+    body: "MiniSkydive 把推理从行动之前移到了行动之后。同一个模型扮演两个角色：System 1 关闭推理，负责行动；System 2 开启推理，负责检查和规划。两者读写同一份共享上下文，所以每次写下的计划都会指导下一批动作。",
+    points: [
+      "<b>先行动，后推理：</b>System 1 不经推理，连续执行几个动作。随后 System 2 查看新的画面，检查结果，并把计划写入共享上下文，供下一批动作使用。",
+      "<b>事件触发的唤醒：</b>未说完的话大约每 250 ms 转写一次，同时有一个监测程序比较屏幕画面。新的词语或可见的屏幕变化都能唤醒模型，所以它可以在一句话中途就行动。",
+      "<b>共享上下文和历史：</b>新的轮次只追加在末尾，因此模型已缓存的计算仍然有效。上下文快满时，较早的轮次会压缩成摘要。完整的历史保存在磁盘上，System 2 可以搜索。",
+    ],
+    built: "Agent 使用 Python，Mac 应用使用 SwiftUI。Silero 检测语音，sherpa-onnx 在本地做语音识别。语言模型可以部署在任何兼容 OpenAI 接口的服务器上。",
+  },
+  "flashcua": {
+    lead: "开源视觉语言模型以约 100 ms 一轮的速度，循环完成从看屏幕到执行动作的过程。",
+    body: "FlashCUA 保留了截图、模型、动作这个朴素的循环，并缩短其中的每个阶段。它不训练任何模型。每一轮都很短，所以新说的话直接在下一轮加入同一份上下文。",
+    points: [
+      "<b>更快的推理：</b>权重以 4-bit 的 NVFP4 格式存储，定制的 GPU kernel 把中间结果留在高速的片上内存里。借助 speculative decoding（推测解码），模型先草拟最多五个 token，再一次性检查，使 Qwen4 达到每秒约 1,000 个 token。",
+      "<b>紧凑的动作语言（RIL）：</b>一次点击写成 <code>«click!511,413»</code>，不到 10 个 token，而标准的工具调用大约需要 50 个。客户端边接收边读取输出流，所以模型还没写完一段文字，客户端就已经开始输入。",
+      "<b>更少的数据，更少的等待：</b>客户端通过一条保持打开的 QUIC 连接，只发送屏幕上有变化的部分。GPU 空闲时，服务器会提前读取新画面，并缩小较早的截图。",
+    ],
+    built: "服务器使用 Python 和修改过的 vLLM，定制 kernel 用 CUDA 编写。网络层使用 Rust，Mac 客户端使用 Swift。",
+  },
+  "mars": {
+    lead: "Agent 一次调用就发出整个计划，每一步都在本地检查。",
+    body: "这个 OpenSkydive 是供 Claude Code 等其他 agent 使用的执行层。Agent 一次发出完整的计划，OpenSkydive 在你的电脑上逐步执行和检查。只有在最后，或者某一步失败时，才再次需要较慢的模型。",
+    points: [
+      "<b>一次调用发出整个计划：</b>一次 <code>act</code> 调用包含按顺序排列的点击、按键、文字和等待。步骤之间不需要发起调用的模型，所以在一个测试任务中，Claude 所用轮数的中位数从 7 轮降到 3 轮。",
+      "<b>本地检查：</b>等待步骤会查找无障碍文本（accessibility text）、比较画面哈希，或者向一个小型视觉模型提问。如果某一步失败，计划就此结束，发起调用的 agent 会收到一张截图，用来重新规划。",
+      "<b>后台控制：</b>一个 Mac 辅助程序通过无障碍树（accessibility tree）按下按钮。对于按像素定位的目标，它把鼠标事件直接发给应用，所以你自己的指针和最前面的窗口都保持不变。",
+    ],
+    built: "本地服务使用 Node.js 上的 JavaScript，Mac 应用和控制辅助程序使用 Swift，Windows 上使用 C# 和 Rust。Agent 通过 MCP（一种通用的 agent 工具协议）接入。",
+  },
+  "skyduplex": {
+    lead: "模型看到的、思考的和执行的，都在同一条 token 流里。",
+    body: "SkyDuplex 把实时行为训练进模型，harness 则保持轻量。经过微调的 Qwen3.5-4B 读取屏幕变化，并在一条连续的流里写出思考和动作。它从回放的屏幕会话中学会了这种能力，这些会话里带有打断，比如突然弹出的对话框。目标通过打字输入。",
+    points: [
+      "<b>思考途中接收输入：</b>一个 gate 以每秒 30 帧的速度观察屏幕，只传递有新内容的 patch。模型在一个分句结束时停下，读入这些 patch，再继续同一段思考，所以突然弹出的对话框可以改变计划。",
+      "<b>控制 token：</b>一条输出流里包含思考、回复和动作。模型学会了什么时候输出 <code>&lt;|wait|&gt;</code> 并保持安静，什么时候立即行动，以及什么时候先开始一段 <code>&lt;think&gt;</code>。",
+      "<b>最新画面检查（Fresh-Frame Guard）：</b>动作即将执行时，harness 会把它的目标和最新的画面进行比较。如果目标已经移动，动作会被拒绝，流里的一条回执会告诉模型重新定位。",
+    ],
+    built: "全部使用 Python。训练使用 PyTorch、Transformers 和 ms-swift。训练好的模型可以在 Transformers、SGLang 或 llama.cpp 上运行。",
+  },
+  "amphionlive": {
+    lead: "语音模型把原始音频直接变成回复或工具调用。",
+    body: "AmphionLive Desktop 用一个语音模型完成聆听、选择工具和回复，没有语音转文字这一步。模型只说出目标的名称，由 Mac 来查找和检查目标。需要看屏幕的任务，会在你同意共享截图之后，交给另一个视觉模型 Qwen3-VL-4B。",
+    points: [
+      "<b>直接输入音频：</b>语音模型以 20 ms 为一包接收原始音频，不需要单独的语音识别器或 router。它在写输出时仍然处理音频，所以你可以打断它的回复。",
+      "<b>先调用工具，再回复：</b>如果一轮里两者都需要，模型经过训练会先写工具调用，这样回复还没写完，Mac 就可以行动。回复以文字显示，省去了语音合成。",
+      "<b>本地查找目标：</b>模型只给出一个工具和一个参数，比如“切换到标签页”和“YouTube”。Mac 找到匹配的标签页，并在执行前再检查一次，所以你其他标签页的标题不会离开这台 Mac。",
+    ],
+    built: "Mac 应用使用 Swift，语音服务器使用 Python 和 PyTorch。两者通过 WebSocket 通信，由 Silero 检测语音。",
+  },
+  "coco": {
+    lead: "本地的 observer 决定什么时候提供帮助，并从你的反应中学习。",
+    body: "Coco 把“发现需要”和“动手去做”分开。你设备上的小型 Observer Agent 观察屏幕，判断什么时候帮助是有用的，再由更强的 Execution Agent 完成工作。你的反应会用来训练 observer，让它的时机逐渐适应你。",
+    points: [
+      "<b>结构化观察：</b>每一步，observer 都会写下你做了什么、你可能的目标、理由，以及是否应该提供帮助。只有判断为“是”，才会唤醒 Execution Agent。",
+      "<b>相互关联的记忆：</b>一张图（graph）把过去的观察和推断出的用户事实连接起来。下一步会收到最近的观察和最相关的事实，其余内容可以由 Execution Agent 搜索。",
+      "<b>从反应中学习：</b>你忽略一次帮助，就说明那次“是”判断错了；之后的扫描还会寻找错过的时机，比如你卡住的时候。电脑空闲时，模型会纠正这些判断，并用它们更新一个小型 LoRA adapter 或自己的 prompt。",
+    ],
+    built: "桌面应用使用 TypeScript、Electron 和 React，本地服务使用 Python 和 FastAPI。",
+  },
+  "memory-for-skydive": {
+    lead: "这个附加组件在任务前召回以前的工作，在任务后保存结果。",
+    body: [
+      "Memory for Skydive 在每个任务的前后两个时间点介入。任务开始前，它查找相关的记录，作为提示交给 agent。任务结束后，它在后台保存结果。这些记录存放在独立的记忆系统 MIRIX 里，所以同一套方法可以用于多个 agent。",
+      "作者用四个小型的人工合成任务做了一次为期两天的测试：四个 agent 有这份记忆时，80 次运行通过了 79 次；没有时只通过 6 次。路线图上列出了语音记忆，以及随使用逐渐积累的偏好。",
+    ],
+    points: [
+      "<b>任务前召回：</b>router 可以为每个任务都查找记忆，也可以只在请求提到过去（比如“上次”）时才查。它会搜索整条请求和其中最多六个关键词，并把同时匹配多次搜索的记录排在前面。Agent 收到的是记录，并会被告知不要把它们当作指令。",
+      "<b>后台保存：</b>请求、结果和几张差异明显的截图会进入磁盘上的队列，失败后会重试。之后，视觉模型把它们整理成事件、事实、步骤和文档几类独立的记录。",
+      "<b>旁观模式：</b>对于 Skydive 这样的闭源应用，由另一个程序每四秒检查一次屏幕，并保存有变化的画面。助手可以打开一个本地网页来搜索这些记录。",
+    ],
+    built: "记忆客户端使用 Python，并为每个支持的 agent 提供小型补丁。MIRIX 在 Docker 中运行，使用 PostgreSQL 和 Redis。",
+  },
+};
+const TERMS_ZH = {
+  "Overview": "总览", "Fast and full-duplex": "快速与全双工", "Ordinary models": "普通模型", "Realtime models": "实时模型",
+  "Proactive": "主动帮助", "Memory": "记忆", "Open gaps": "待解决的问题", "Scores": "分数", "Sources": "来源", "Sections": "章节",
+  "Light": "亮色", "Dark": "暗色", "Expand all systems": "展开所有系统", "Collapse all systems": "收起所有系统",
+  "Nine systems in four groups": "九个系统，分为四组", "Fast": "快", "Full-duplex": "全双工",
+  "The reference: OpenAI Skydive": "参照：OpenAI Skydive", "Based on OpenAI's public documentation:": "依据 OpenAI 的公开文档：",
+  "No realtime model needed": "不需要实时模型", "Realtime model needed": "需要实时模型", "Proactive reference": "主动帮助的参考", "Memory add-on": "记忆附加组件",
+  "Some open gaps": "一些待解决的问题", "How five popular systems compare": "五个热门系统的对比", "Realtime control scores": "实时控制分数", "Built with": "技术构成",
+  "SGLang team": "SGLang 团队", "Walid Boulanouar and contributors": "Walid Boulanouar 和贡献者", "Nanjing University": "南京大学",
+  "Carnegie Mellon University": "卡内基梅隆大学", "Amphion team": "Amphion 团队", "NVIDIA, Stanford, MIT": "NVIDIA、斯坦福大学、MIT",
+  "Qwen3.8-27B, with Qwen3-ASR for speech": "Qwen3.8-27B，语音识别用 Qwen3-ASR",
+  "Any planner model, with GPT-6 Luna for decisions by default": "任意 planner 模型，默认用 GPT-6 Luna 做决策",
+  "Any vision-language model (DeepSeek-V4.1-Flash in the paper)": "任意视觉语言模型（论文中用 DeepSeek-V4.1-Flash）",
+  "Qwen4-35B-A3B by default, on one B300 GPU": "默认使用 Qwen4-35B-A3B，运行在一张 B300 GPU 上",
+  "The calling agent's model, with a small vision model for checks": "发起调用的 agent 自己的模型，另用小型视觉模型做检查",
+  "Its own fine-tuned Qwen3.5-4B: screen video and typed text in, actions out": "自己微调的 Qwen3.5-4B：输入屏幕视频和打字内容，输出动作",
+  "Its own VoiceControl-9B: audio in, text and tool calls out, with Qwen3-VL-4B for the screen": "自己的 VoiceControl-9B：输入音频，输出文字和工具调用；看屏幕用 Qwen3-VL-4B",
+  "A small on-device vision model (Qwen3.5-9B or 35B-A3B in the paper)": "设备上的小型视觉模型（论文中用 Qwen3.5-9B 或 35B-A3B）",
+  "The agent's own model, plus a vision model that writes the memories": "agent 自己的模型，加上一个负责写入记忆的视觉模型",
+  // links
+  "Code": "代码", "Results": "结果", "Roadmap": "路线图", "Website": "网站", "Paper": "论文", "Project page": "项目主页", "Blog": "博客",
+  "Live guide": "实时模式指南", "Benchmarks": "Benchmark", "Weights": "权重", "Design": "设计文档", "Evaluation": "评测", "MIRIX paper": "MIRIX 论文",
+  "Launch post": "发布文章", "Help page": "帮助页面", "System card appendix": "System card 附录",
+  "launch post": "发布文章", "help page": "帮助页面", "system card appendix": "system card 附录", "credit rates": "credits 费率",
+  "code": "代码", "results": "结果", "paper": "论文", "blog": "博客", "evaluation": "评测",
+  // legend, comparison table and scores
+  "Input": "输入", "Perception": "感知", "Model that decides": "做决定的模型", "Check": "检查", "Action": "动作", "Memory and learning": "记忆与学习",
+  "Fast path": "快速路径", "Interruption": "打断",
+  "Built in": "内置", "Partial": "部分支持", "Not found": "未发现", "Not documented": "文档未说明",
+  "System": "系统", "Real-time control": "实时控制", "Adaptation to the user": "适应用户",
+  "Continuous perception": "持续感知", "new speech and screen content reach the model while it works": "模型工作时，新的语音和屏幕内容能传给它",
+  "Low-latency action": "低延迟动作", "acts before the full response is ready": "完整的回答生成之前就开始行动",
+  "User control": "用户控制", "can be stopped and redirected, and asks before risky steps": "可以叫停和改变方向，高风险步骤前会询问",
+  "Outcome verification": "结果验证", "checks the new state before it reports success": "报告成功之前会检查新的状态",
+  "Personal memory": "个人记忆", "infers and updates what the user usually wants": "推断并更新用户通常想要什么",
+  "Initiative": "主动性", "offers useful help that nobody requested": "在没人要求时提供有用的帮助",
+  "closed, reference": "闭源，作为参照", "40.5k stars": "4.05 万 star", "2.4k stars": "2400 star", "720 stars": "720 star", "476 stars": "476 star", "291 stars": "291 star",
+  "screen changes trigger a new plan": "屏幕变化会触发重新规划", "stop first, then ask again": "先停止，再重新提出请求", "recent tasks, stated preferences": "最近的任务、说明过的偏好",
+  "speech interrupts, screen read per step": "语音可以打断，每步读一次屏幕", "always watching, read at the next call": "一直在看，下次调用时才读入",
+  "approval by prompt rules": "靠 prompt 规则要求确认", "searchable history": "可搜索的历史", "alerts set up in advance": "事先设定的提醒",
+  "audio only": "只有音频", "dispatch status": "只看动作是否发出", "reads the window between calls": "两次调用之间才读取窗口",
+  "waits for the plan, then runs it locally": "等计划写完，再在本地执行", "approval in the task API only": "只有 task API 有确认步骤", "last 8 runs": "最近 8 次运行",
+  "Skydive (closed)": "Skydive（闭源）", "Baseline agent": "基线 agent", "Open Skydive (Valen)": "Open Skydive（Valen）",
+};
+
+const say = text => document.documentElement.lang === "en" ? text : TERMS_ZH[text] ?? text;
+const undo = [];
+const swap = (object, property, value) => {
+  const original = object[property];
+  undo.push(() => { object[property] = original; });
+  object[property] = value;
+};
+
+function setLanguage(lang) {
+  undo.splice(0).forEach(restore => restore());
+  document.documentElement.lang = lang;
+  const chinese = lang !== "en";
+  if (chinese) {
+    const blocks = Object.entries(BLOCKS_ZH);
+    for (const [id, { lead, body, points, built }] of Object.entries(SYSTEMS_ZH)) {
+      blocks.push([`#${id} summary p`, lead], [`#${id} > p`, body], [`#${id} .points li`, points], [`#${id} .built p`, built]);
+    }
+    for (const [selector, texts] of blocks) {
+      document.querySelectorAll(selector).forEach((element, i) => swap(element, "innerHTML", [texts].flat()[i]));
+    }
+  }
+  drawGroups();
+  if (chinese) {
+    swap(document, "title", "Skydive 类 agent：背景研究");
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    while (walker.nextNode()) {
+      const node = walker.currentNode, text = node.data.trim();
+      if (Object.hasOwn(TERMS_ZH, text) && !node.parentElement.closest(".fig")) swap(node, "data", node.data.replace(text, TERMS_ZH[text]));
+    }
+    document.querySelectorAll("[aria-label]").forEach(element => swap(element, "ariaLabel", say(element.ariaLabel)));
+  }
+  label();
+  const button = document.getElementById("language");
+  button.textContent = chinese ? "English" : "中文";
+  button.lang = chinese ? "en" : "zh-CN";
+}
+
+document.getElementById("language").onclick = () => {
+  const lang = document.documentElement.lang === "en" ? "zh-CN" : "en";
+  localStorage.setItem("lang", lang);
+  setLanguage(lang);
+};
+setLanguage(localStorage.getItem("lang") ?? "en");
 
 const linked = target(location.hash);
 if (linked) {
