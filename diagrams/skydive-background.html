@@ -86,6 +86,8 @@ summary p { grid-column: 1 / 3; }
 .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin-top: 10px; }
 .tile { display: flex; flex-direction: column; gap: 6px; padding: 14px; border: 1px solid var(--line); border-top: 3px solid var(--tone); border-radius: 10px; font-size: 14px; line-height: 1.45; }
 .tile .model { color: var(--soft); font-size: 13px; }
+.tile .model b { color: var(--ink); font-weight: 600; }
+.tile .model b::after { content: ": "; }
 .tile .links { margin-top: auto; padding-top: 4px; font-size: 12px; }
 .tile .links a { padding: 1px 9px; }
 .card, .system { background: var(--page); border: 1px solid var(--line); border-radius: 14px; padding: 24px; box-shadow: 0 1px 2px var(--shade), 0 10px 28px -14px var(--shade); }
@@ -124,6 +126,10 @@ tr.ref { background: var(--band); }
 .m path { fill: none; stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; }
 .key { display: flex; flex-wrap: wrap; gap: 8px 22px; margin-top: 14px; font-size: 13px; align-items: center; }
 .key span { display: inline-flex; align-items: center; gap: 5px; }
+.pair + h3 { margin-top: 28px; }
+#routes { min-width: 560px; }
+#routes :is(th, td) { text-align: left; }
+#routes tbody th { width: 9em; }
 .foot { margin-top: 14px; font-size: 13px; color: var(--soft); }
 .bars { display: grid; grid-template-columns: max-content 1fr; gap: 8px 16px; margin: 18px 0 0; align-items: center; max-width: 760px; }
 .bars dt { font-size: 14px; }
@@ -225,12 +231,24 @@ svg .c { font-family: Consolas, "SF Mono", Menlo, monospace; font-size: 13px; fi
       </ul>
     </div>
   </div>
+  <h3>Two ways to get there</h3>
+  <p class="intro">A system can make each screenshot turn very short, or keep a live stream open to the model. The three systems marked as optional in the overview support both.</p>
+  <div class="scroll"><table id="routes">
+    <thead><tr><td></td><th scope="col">Fast turn loop</th><th scope="col">Streaming input</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">Screen</th><td>Each model call reads a screenshot.</td><td>Frames or changed parts keep arriving in one open session.</td></tr>
+      <tr><th scope="row">Voice</th><td>Speech recognition (ASR) turns speech into text first.</td><td>Raw audio can go straight into the model.</td></tr>
+      <tr><th scope="row">Why it feels live</th><td>Turns are short, and listening, writing and acting overlap.</td><td>New input keeps reaching the model while actions run.</td></tr>
+      <tr><th scope="row">Model</th><td>An ordinary vision-language model</td><td>A model built for continuous input</td></tr>
+      <tr><th scope="row">Examples</th><td>FlashCUA, MiniSkydive, SGLive and Freefall by default</td><td>Skydive, SkyDuplex (screen only), AmphionLive Desktop (audio only)</td></tr>
+    </tbody>
+  </table></div>
   <p class="foot">The timeline is a simplified illustration. The first two depths can come from scheduling around ordinary models. The third needs a realtime model.</p>
 </details>
 
 <details class="card" id="skydive" open>
   <summary><h2>The reference: OpenAI Skydive</h2></summary>
-  <p class="intro">Live screen video and raw audio stream straight into GPT-6.1 Terra. It can begin the first step while you are still describing the task, and it keeps seeing the screen while its actions run.</p>
+  <p class="intro">Live screen video and raw audio stream straight into GPT-6.1 Terra. It can begin the first step while you are still describing the task, and it keeps seeing the screen while its actions run. OpenAI has not published whether new input can also enter the model in the middle of its own output.</p>
   <div class="fig" id="f-skydive"></div>
   <ul class="points">
     <li>OpenAI rebuilt both the streaming inference and the software that connects the model to the computer.</li>
@@ -245,7 +263,7 @@ svg .c { font-family: Consolas, "SF Mono", Menlo, monospace; font-size: 13px; fi
   <p class="intro">These harnesses call ordinary models. Their speed and overlap come from how the calls are scheduled and served. SGLive, Freefall and OpenSkydive can also connect to a realtime model as an option.</p>
   <ul class="legend" id="legend"></ul>
 
-  <details class="system" id="sglive" data-model="Qwen3.8-27B, with Qwen3-ASR for speech">
+  <details class="system" id="sglive" data-model="Qwen3.8-27B, with Qwen3-ASR for speech" data-input="ASR text, plus screenshots when needed" data-realtime="optional, as a voice front">
     <summary><h3>SGLive</h3><span>SGLang team</span><p>A text-only router acts by itself or calls an executor that sees the screen.</p></summary>
     <header><span class="links"><a href="https://github.com/sgl-project/sglang-omni/tree/main/examples/sglive">Code</a><a href="https://github.com/sgl-project/sglang-omni/blob/main/examples/sglive/docs/RESULTS.md">Results</a><a href="https://github.com/sgl-project/sglang-omni/issues/5370">Roadmap</a></span></header>
     <p>SGLive first decides how much work a request needs, then sends it down the cheapest path that can handle it. Simple commands run from text alone, and only harder tasks start a loop that reads the screen. New speech pauses the actions at once, and a revised request cancels the old one.</p>
@@ -255,10 +273,11 @@ svg .c { font-family: Consolas, "SF Mono", Menlo, monospace; font-size: 13px; fi
       <li><b>Streamed action lines:</b> the executor writes short text commands, up to four per screenshot by default. Each line runs as soon as it is complete, so one screenshot is enough to fill several fields of a form.</li>
       <li><b>Stale-click check:</b> before a click, SGLive takes a new screenshot and compares the area around the target. If that area has changed, the click is skipped and the model aims again.</li>
     </ul>
+    <p><b>With a realtime model:</b> <code>FRONT_WS</code> adds MiniCPM-o 4.5 as a voice front. It hears the raw audio, gets a screen frame every few seconds and talks back. Speech recognition, the router and the executor still do the task as before.</p>
     <details class="built"><summary>Built with</summary><p>Python and FastAPI for the gateway, SGLang-Omni and SGLang for model serving, and Playwright for browser control. Desktop control uses the native macOS and Windows interfaces.</p></details>
   </details>
 
-  <details class="system" id="freefall" data-model="Any planner model, with GPT-6 Luna for decisions by default">
+  <details class="system" id="freefall" data-model="Any planner model, with GPT-6 Luna for decisions by default" data-input="ASR text and screenshots" data-realtime="optional, in place of ASR and planner">
     <summary><h3>Freefall</h3><span>Walid Boulanouar and contributors</span><p>A small decision model answers quick questions while a large planner writes commands.</p></summary>
     <header><span class="links"><a href="https://github.com/walidboulanouar/freefall">Code</a><a href="https://freefall.run">Website</a></span></header>
     <p>Freefall separates judgment from planning. A large planner sees the screen and writes commands, while a small, fast model answers short yes-or-no questions beside it. The planner therefore does not spend a turn on each small decision.</p>
@@ -268,10 +287,11 @@ svg .c { font-family: Consolas, "SF Mono", Menlo, monospace; font-size: 13px; fi
       <li><b>Streamed commands:</b> the planner writes one command per line. Each line goes through rules, a risk score and, if needed, a confirmation, then runs while the next line is being written.</li>
       <li><b>Stale-plan watch:</b> while the planner writes, a watcher looks for screen changes that Freefall did not cause. If the decision model says the plan is out of date, the turn stops and the planner starts again from the new screen.</li>
     </ul>
+    <p><b>With a realtime model:</b> Live mode connects a model such as Gemini Live, which hears the audio, watches the screen at about one frame per second and acts through tool calls. It takes over from speech recognition and the planner, names each target in words and lets Freefall find it. Long tasks still go to the planner, and every action passes the same safety gate.</p>
     <details class="built"><summary>Built with</summary><p>Python for the agent, Swift for the Mac app, and Rust for the Windows and Linux clients. Other agents can connect through MCP, a common protocol for agent tools.</p></details>
   </details>
 
-  <details class="system" id="miniskydive" data-model="Any vision-language model (DeepSeek-V4.1-Flash in the paper)">
+  <details class="system" id="miniskydive" data-model="Any vision-language model (DeepSeek-V4.1-Flash in the paper)" data-input="ASR text and screenshots" data-realtime="not used">
     <summary><h3>MiniSkydive</h3><span>Nanjing University</span><p>One model acts first without reasoning, then reasons over the result.</p></summary>
     <header><span class="links"><a href="https://github.com/MiG-NJU/MiniSkydive">Code</a><a href="https://arxiv.org/abs/2612.35593">Paper</a><a href="https://miniskydive.github.io">Project page</a></span></header>
     <p>MiniSkydive moves reasoning from before the action to after it. One model plays two roles: System 1 acts with reasoning off, and System 2 checks and plans with reasoning on. Both read and write one shared context, so each plan guides the next burst of actions.</p>
@@ -284,7 +304,7 @@ svg .c { font-family: Consolas, "SF Mono", Menlo, monospace; font-size: 13px; fi
     <details class="built"><summary>Built with</summary><p>Python for the agent and SwiftUI for the Mac app. Silero detects speech, and sherpa-onnx runs local speech recognition. The language model can sit behind any OpenAI-compatible server.</p></details>
   </details>
 
-  <details class="system" id="flashcua" data-model="Qwen4-35B-A3B by default, on one B300 GPU">
+  <details class="system" id="flashcua" data-model="Qwen4-35B-A3B by default, on one B300 GPU" data-input="ASR or typed text, and screenshots" data-realtime="not used">
     <summary><h3>FlashCUA</h3><span>Carnegie Mellon University</span><p>An open vision-language model runs a screen-to-action loop in about 100 ms.</p></summary>
     <header><span class="links"><a href="https://github.com/Pranjal2041/FlashCUA">Code</a><a href="https://cmu-l3.github.io/blog/2026/flashcua/">Blog</a><a href="https://github.com/Pranjal2041/FlashCUA/blob/main/live/README.md">Live guide</a></span></header>
     <p>FlashCUA keeps the plain loop of screenshot, model and action, and shortens every stage of it. No model is trained. Turns are so short that new words simply join the same context at the next turn.</p>
@@ -297,7 +317,7 @@ svg .c { font-family: Consolas, "SF Mono", Menlo, monospace; font-size: 13px; fi
     <details class="built"><summary>Built with</summary><p>Python and a patched vLLM on the server, with custom kernels in CUDA. The network layer is Rust, and the Mac client is Swift.</p></details>
   </details>
 
-  <details class="system" id="mars" data-model="The calling agent's model, with a small vision model for checks">
+  <details class="system" id="mars" data-model="The calling agent's model, with a small vision model for checks" data-input="ASR or typed text, and screenshots" data-realtime="optional, as the built-in planner">
     <summary><h3>OpenSkydive</h3><span>Mars-CRM-Agent</span><p>An agent sends a whole plan in one call, and each step is checked locally.</p></summary>
     <header><span class="links"><a href="https://github.com/Mars-CRM-Agent/OpenSkydive">Code</a><a href="https://openskydive.bot">Website</a><a href="https://openskydive.bot/benchmarks-everyday.html">Benchmarks</a></span></header>
     <p>This OpenSkydive is an execution layer for other agents, such as Claude Code. The agent sends a full plan once, and OpenSkydive runs and checks each step on your machine. The slow model is needed again only at the end or when a step fails.</p>
@@ -307,6 +327,7 @@ svg .c { font-family: Consolas, "SF Mono", Menlo, monospace; font-size: 13px; fi
       <li><b>Local checks:</b> a wait step looks for accessibility text, compares frame hashes or asks a small vision model a question. If a step fails, the plan ends and the calling agent gets a screenshot to plan again.</li>
       <li><b>Background control:</b> a Mac helper presses buttons through the accessibility tree. For a pixel target, it sends the mouse event straight to the app, so your own pointer and front window stay where they are.</li>
     </ul>
+    <p><b>With a realtime model:</b> the built-in agent can use Gemini Live or Doubao as its planner. The app window then streams into one open session at one or two frames per second, and each turn sends only what is new. The agent loop and tools stay the same. Agents that connect from outside keep their own model.</p>
     <details class="built"><summary>Built with</summary><p>JavaScript on Node.js for the local service, Swift for the Mac app and its control helper, and C# with Rust on Windows. Agents connect through MCP, a common protocol for agent tools.</p></details>
   </details>
 </section>
@@ -315,7 +336,7 @@ svg .c { font-family: Consolas, "SF Mono", Menlo, monospace; font-size: 13px; fi
   <h2>Realtime model needed</h2>
   <p class="intro">The main loop of these systems depends on a model trained for continuous input. Each one still needs a harness for execution and checks.</p>
 
-  <details class="system" id="skyduplex" data-model="Its own fine-tuned Qwen3.5-4B: screen video and typed text in, actions out">
+  <details class="system" id="skyduplex" data-model="Its own fine-tuned Qwen3.5-4B" data-input="live screen changes and typed text" data-realtime="required">
     <summary><h3>SkyDuplex</h3><span>lose4578</span><p>One token stream holds what the model sees, thinks and does.</p></summary>
     <header><span class="links"><a href="https://github.com/lose4578/skyduplex">Code</a><a href="https://huggingface.co/Traly/SkyDuplex-Qwen3.5-4B">Weights</a></span></header>
     <p>SkyDuplex trains the realtime behavior into the model, and the harness stays thin. A fine-tuned Qwen3.5-4B reads screen changes and writes thoughts and actions in one continuous stream. It learned this from replayed screen sessions with interruptions, such as unexpected dialogs. Goals are typed.</p>
@@ -328,7 +349,7 @@ svg .c { font-family: Consolas, "SF Mono", Menlo, monospace; font-size: 13px; fi
     <details class="built"><summary>Built with</summary><p>Python throughout. PyTorch, Transformers and ms-swift handle training. The trained model runs on Transformers, SGLang or llama.cpp.</p></details>
   </details>
 
-  <details class="system" id="amphionlive" data-model="Its own VoiceControl-9B: audio in, text and tool calls out, with Qwen3-VL-4B for the screen">
+  <details class="system" id="amphionlive" data-model="Its own VoiceControl-9B, with Qwen3-VL-4B for the screen" data-input="live audio, plus a screenshot when you agree" data-realtime="required">
     <summary><h3>AmphionLive Desktop</h3><span>Amphion team</span><p>A voice model turns raw audio directly into a reply or a tool call.</p></summary>
     <header><span class="links"><a href="https://github.com/AmphionTeam/AmphionLive">Code</a><a href="https://arxiv.org/abs/2612.13684">Paper</a><a href="https://github.com/AmphionTeam/AmphionLive/blob/main/docs/architecture/desktop.md">Design</a><a href="https://huggingface.co/AmphionLive">Weights</a></span></header>
     <p>AmphionLive Desktop lets one voice model listen, choose a tool and reply, with no speech-to-text step. The model only names the target, and the Mac finds it and checks it. Tasks that need the screen go to a separate vision model, Qwen3-VL-4B, after you agree to share a screenshot.</p>
@@ -346,7 +367,7 @@ svg .c { font-family: Consolas, "SF Mono", Menlo, monospace; font-size: 13px; fi
   <h2>Proactive reference</h2>
   <p class="intro">Coco observes the screen in steps, learns when to offer help, and calls a separate agent to do the work.</p>
 
-  <details class="system" id="coco" data-model="A small on-device vision model (Qwen3.5-9B or 35B-A3B in the paper)">
+  <details class="system" id="coco" data-model="A small on-device vision model (Qwen3.5-9B or 35B-A3B in the paper)" data-input="screenshots and input events" data-realtime="not used">
     <summary><h3>Coco</h3><span>NVIDIA, Stanford, MIT</span><p>A local observer decides when to offer help and learns from your reaction.</p></summary>
     <header><span class="links"><a href="https://github.com/collaborative-agents/coco">Code</a><a href="https://arxiv.org/abs/2611.13457">Paper</a><a href="https://nvlabs.github.io/deep-personalization/">Project page</a><a href="https://huggingface.co/collaborative-agents">Hugging Face</a></span></header>
     <p>Coco separates noticing from doing. A small Observer Agent on your device watches the screen and decides when help is useful, and a stronger Execution Agent then does the work. Your reactions train the observer, so its timing adapts to you.</p>
@@ -364,7 +385,7 @@ svg .c { font-family: Consolas, "SF Mono", Menlo, monospace; font-size: 13px; fi
   <h2>Memory add-on</h2>
   <p class="intro">Memory for Skydive adds long-term memory to existing Skydive-type agents.</p>
 
-  <details class="system" id="memory-for-skydive" data-model="The agent's own model, plus a vision model that writes the memories">
+  <details class="system" id="memory-for-skydive" data-model="The agent's own model, plus a vision model that writes the memories" data-input="requests, results and screenshots" data-realtime="not used">
     <summary><h3>Memory for Skydive</h3><span>HUST-AI-HYZ</span><p>An add-on recalls earlier work before a task and saves the result afterwards.</p></summary>
     <header><span class="links"><a href="https://github.com/HUST-AI-HYZ/memory-for-skydive">Code</a><a href="https://github.com/HUST-AI-HYZ/memory-for-skydive/blob/main/docs/evaluation.md">Evaluation</a><a href="https://github.com/Mirix-AI/MIRIX">MIRIX</a><a href="https://arxiv.org/abs/2507.07957">MIRIX paper</a></span></header>
     <p>Memory for Skydive wraps each task at two points. Before the task, it looks up related records and gives them to the agent as a hint. After the task, it saves the result in the background. The records live in MIRIX, a separate memory system, so the same method works with several agents.</p>
@@ -441,7 +462,8 @@ const drawGroups = () => {
     `<div class="group" style="--tone:var(--${group.dataset.tone}-s)"><h3>${group.dataset.group}</h3><div class="tiles">` +
     [...group.querySelectorAll(".system")].map(s =>
       `<article class="tile"><h4><a href="#${s.id}">${s.querySelector("h3").textContent}</a></h4><p>${s.querySelector("summary p").innerHTML}</p>` +
-      `<p class="model">${s.dataset.model}</p>${s.querySelector(".links").outerHTML}</article>`).join("") + `</div></div>`).join("");
+      `<p class="model"><b>Model</b>${s.dataset.model}</p><p class="model"><b>Input</b>${s.dataset.input}</p>` +
+      `<p class="model"><b>Realtime model</b>${s.dataset.realtime}</p>${s.querySelector(".links").outerHTML}</article>`).join("") + `</div></div>`).join("");
 };
 
 const systems = [...document.querySelectorAll("details.system")];
@@ -836,7 +858,18 @@ const BLOCKS_ZH = {
   "h1": "Skydive 类实时 agent 背景调研",
   "main > header .lead": "OpenAI 在 2026 年 12 月 14 日发布了 Skydive，几天之内就出现了一批开源版本。本页介绍九个开源系统：每个系统怎么工作，最受关注的几个有什么异同，以及还有哪些问题没有解决。",
   "#overview .intro": "实时模型（realtime model）在产生输出的同时，会持续接收语音或视频。前两组的区别在于主循环是否需要这样的模型。点击名称可以打开对应的小节。",
-  "#idea > .intro": "传统的 computer use agent 是一轮一轮进行的：等你把请求说完，截图，思考，执行，然后重新开始。Skydive 类 agent 会让这些步骤重叠进行。",
+  "#idea > .intro": [
+    "传统的 computer use agent 是一轮一轮进行的：等你把请求说完，截图，思考，执行，然后重新开始。Skydive 类 agent 会让这些步骤重叠进行。",
+    "一个系统可以把每一轮截图做得很短，也可以让实时的输入流一直连着模型。总览里标为“可选”的三个系统两种都支持。",
+  ],
+  "#routes :is(th, td)": [
+    "", "快速的 turn loop", "Streaming input",
+    "屏幕", "每次模型调用读取一张截图。", "画面或其中变化的部分，在同一个 session 里持续传入。",
+    "语音", "先由语音识别（ASR）转成文字。", "原始音频可以直接传入模型。",
+    "为什么感觉是实时的", "每一轮都很短，而且听、写、执行相互重叠。", "执行动作时，新的输入仍然不断传给模型。",
+    "模型", "普通的视觉语言模型", "为持续输入设计的模型",
+    "例子", "FlashCUA、MiniSkydive，以及默认模式下的 SGLive 和 Freefall", "Skydive、SkyDuplex（只有屏幕）、AmphionLive Desktop（只有音频）",
+  ],
   "#idea .pair .intro": [
     "据 OpenAI 介绍，Skydive 比 ChatGPT 之前的 computer use 快 10 倍以上。在 OSWorld 2.1 上，完成一个任务从 11 分钟缩短到约 2 分钟，准确率相近。开源系统主要靠五种办法节省时间：",
     "全双工（full-duplex）是指输入和输出同时进行。Agent 在执行动作时仍然在听、在看，听到的内容可以改变它接下来做什么。下面这些系统做到的程度各不相同：",
@@ -852,7 +885,7 @@ const BLOCKS_ZH = {
     "模型自己的输出进行到一半时，新的输入就能传给它。",
   ],
   "#idea > .foot": "时间线是简化的示意图。前两种程度可以靠调度普通模型来实现，第三种需要实时模型。",
-  "#skydive > .intro": "实时屏幕视频和原始音频直接传入 GPT-6.1 Terra。你还在描述任务时，它就可以开始第一步；执行动作期间，它也一直能看到屏幕。",
+  "#skydive > .intro": "实时屏幕视频和原始音频直接传入 GPT-6.1 Terra。你还在描述任务时，它就可以开始第一步；执行动作期间，它也一直能看到屏幕。模型自己的输出进行到一半时，新的输入能否传入，OpenAI 没有公开。",
   "#skydive .points li": [
     "OpenAI 重做了流式推理，也重做了连接模型和电脑的软件。",
     "任务进行到一半，你可以改变方向。你的输入优先，所以一动鼠标就能接管控制。",
@@ -878,7 +911,10 @@ const BLOCKS_ZH = {
 const SYSTEMS_ZH = {
   "sglive": {
     lead: "只看文字的 router 自己执行动作，或者调用能看屏幕的 executor。",
-    body: "SGLive 先判断一个请求需要多少工作，再交给能够处理它的、成本最低的路径。简单命令只靠文字就能执行，更难的任务才会启动读取屏幕的循环。新的语音会立即暂停动作，修改后的请求会取消旧的请求。",
+    body: [
+      "SGLive 先判断一个请求需要多少工作，再交给能够处理它的、成本最低的路径。简单命令只靠文字就能执行，更难的任务才会启动读取屏幕的循环。新的语音会立即暂停动作，修改后的请求会取消旧的请求。",
+      "<b>接入实时模型时：</b><code>FRONT_WS</code> 会加入 MiniCPM-o 4.5，作为语音前端（voice front）。它听原始音频，每隔几秒收到一张屏幕画面，并用语音回应。任务仍然由语音识别、router 和 executor 照常完成。",
+    ],
     points: [
       "<b>只看文字的路由：</b>像 “undo” 这样的固定命令直接匹配预设的模式，不需要模型。其他请求由 Qwen3.8-27B 阅读转写文字，在不看截图的情况下选择一个工具。只有 <code>look</code> 工具才会启动读取屏幕的较慢循环。",
       "<b>流式动作行：</b>executor 写出简短的文本命令，默认每张截图最多四条。每行一写完就执行，所以一张截图就足够填写表单里的好几个字段。",
@@ -888,7 +924,10 @@ const SYSTEMS_ZH = {
   },
   "freefall": {
     lead: "小型决策模型快速回答简短的问题，大型 planner 负责写命令。",
-    body: "Freefall 把判断和规划分开。大型 planner 看屏幕、写命令，旁边有一个又小又快的模型回答简短的是非题。这样 planner 就不用为每个小决定花掉一轮。",
+    body: [
+      "Freefall 把判断和规划分开。大型 planner 看屏幕、写命令，旁边有一个又小又快的模型回答简短的是非题。这样 planner 就不用为每个小决定花掉一轮。",
+      "<b>接入实时模型时：</b>Live mode 会连接 Gemini Live 这类模型。它直接听音频，以每秒约一帧的速度看屏幕，并通过工具调用执行动作。它接替语音识别和 planner，只用文字说出目标，由 Freefall 来定位。长任务仍然交给 planner，每个动作也都经过同样的安全检查。",
+    ],
     points: [
       "<b>小型决策模型：</b>默认使用 GPT-6 Luna，回答四个简短的问题：这句话是对 agent 说的吗？计划过时了吗？这条命令有风险吗？任务完成了吗？每个回答都是一个分数，再由阈值决定下一步怎么做。",
       "<b>流式命令：</b>planner 每行写一条命令。每一行先经过规则检查和风险评分，必要时请你确认，然后在下一行还在写的时候就执行。",
@@ -918,7 +957,10 @@ const SYSTEMS_ZH = {
   },
   "mars": {
     lead: "Agent 一次调用就发出整个计划，每一步都在本地检查。",
-    body: "这个 OpenSkydive 是供 Claude Code 等其他 agent 使用的执行层。Agent 一次发出完整的计划，OpenSkydive 在你的电脑上逐步执行和检查。只有在最后，或者某一步失败时，才再次需要较慢的模型。",
+    body: [
+      "这个 OpenSkydive 是供 Claude Code 等其他 agent 使用的执行层。Agent 一次发出完整的计划，OpenSkydive 在你的电脑上逐步执行和检查。只有在最后，或者某一步失败时，才再次需要较慢的模型。",
+      "<b>接入实时模型时：</b>内置 agent 可以用 Gemini Live 或豆包作为 planner。应用窗口的画面会以每秒一到两帧的速度，持续传入同一个 session，每一轮只发送新增的内容。Agent loop 和工具保持不变。从外部接入的 agent 仍然使用自己的模型。",
+    ],
     points: [
       "<b>一次调用发出整个计划：</b>一次 <code>act</code> 调用包含按顺序排列的点击、按键、文字和等待。步骤之间不需要发起调用的模型，所以在一个测试任务中，Claude 所用轮数的中位数从 7 轮降到 3 轮。",
       "<b>本地检查：</b>等待步骤会查找无障碍文本（accessibility text）、比较画面哈希，或者向一个小型视觉模型提问。如果某一步失败，计划就此结束，发起调用的 agent 会收到一张截图，用来重新规划。",
@@ -985,8 +1027,15 @@ const TERMS_ZH = {
   "Any vision-language model (DeepSeek-V4.1-Flash in the paper)": "任意视觉语言模型（论文中用 DeepSeek-V4.1-Flash）",
   "Qwen4-35B-A3B by default, on one B300 GPU": "默认使用 Qwen4-35B-A3B，运行在一张 B300 GPU 上",
   "The calling agent's model, with a small vision model for checks": "发起调用的 agent 自己的模型，另用小型视觉模型做检查",
-  "Its own fine-tuned Qwen3.5-4B: screen video and typed text in, actions out": "自己微调的 Qwen3.5-4B：输入屏幕视频和打字内容，输出动作",
-  "Its own VoiceControl-9B: audio in, text and tool calls out, with Qwen3-VL-4B for the screen": "自己的 VoiceControl-9B：输入音频，输出文字和工具调用；看屏幕用 Qwen3-VL-4B",
+  "Its own fine-tuned Qwen3.5-4B": "自己微调的 Qwen3.5-4B",
+  "Its own VoiceControl-9B, with Qwen3-VL-4B for the screen": "自己的 VoiceControl-9B，看屏幕用 Qwen3-VL-4B",
+  "ASR text, plus screenshots when needed": "ASR 文字，需要时加截图", "ASR text and screenshots": "ASR 文字和截图",
+  "ASR or typed text, and screenshots": "ASR 或打字的文字，加截图", "live screen changes and typed text": "实时的屏幕变化和打字的文字",
+  "live audio, plus a screenshot when you agree": "实时音频，你同意后加截图", "screenshots and input events": "截图和输入事件",
+  "requests, results and screenshots": "请求、结果和截图",
+  "Realtime model": "实时模型", "required": "必需", "not used": "不使用", "optional, as a voice front": "可选，作为语音前端",
+  "optional, in place of ASR and planner": "可选，接替 ASR 和 planner", "optional, as the built-in planner": "可选，作为内置 planner",
+  "Two ways to get there": "两条实现路线", "Model": "模型",
   "A small on-device vision model (Qwen3.5-9B or 35B-A3B in the paper)": "设备上的小型视觉模型（论文中用 Qwen3.5-9B 或 35B-A3B）",
   "The agent's own model, plus a vision model that writes the memories": "agent 自己的模型，加上一个负责写入记忆的视觉模型",
   // links
