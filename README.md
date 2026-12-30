@@ -163,6 +163,7 @@ These systems train the realtime behavior into the model and ship a harness to r
 | **AmphionLive** | A voice model talks and calls tools while a backend agent does longer work | [Code](https://github.com/AmphionTeam/AmphionLive) · [Paper](https://arxiv.org/abs/2612.13684) · [Design](https://github.com/AmphionTeam/AmphionLive/blob/main/docs/architecture/desktop.md) · [Weights](https://huggingface.co/AmphionLive) |
 | **SkyDuplex** | One 4B model learns when to wait, think, speak and act | [Code](https://github.com/lose4578/skyduplex) · [Weights](https://huggingface.co/Traly/SkyDuplex-Qwen3.5-4B) |
 | **OpenSkydive-9B** | A motor model turns recent frames into the next 200 ms of mouse and keyboard input | [Code](https://github.com/approximatelabs/OpenSkydive) · [Website](https://openskydive.ai) · [Weights](https://huggingface.co/approximatelabs/OpenSkydive-9B-preview) |
+| **TickCUA** | Stores a visual key when a job briefly changes status and uses it to find the report after sorting | [Code](https://huggingface.co/sungguk/TickCUA-0.2M) · [Paper](https://arxiv.org/abs/2612.44286) · [Demo](https://sunggukcha.github.io/tickcua/) · [Data](https://huggingface.co/datasets/sungguk/TickCUA-Boards) |
 
 ### Proactive Help and Memory
 
@@ -225,6 +226,11 @@ Newest first within each topic. [Benchmark results](BENCHMARKS.md) lists reporte
 <td>Open-ended tasks in real computer environments</td>
 </tr>
 <tr><td colspan="3" align="center"><b>Voice and Audio-Visual Interaction</b></td></tr>
+<tr>
+<td>2026‑12</td>
+<td><a href="https://arxiv.org/abs/2612.30293">AICC Bench</a></td>
+<td>Whether a voice assistant searches when evidence is missing and delivers the correct spoken answer by a deadline</td>
+</tr>
 <tr>
 <td>2026‑12</td>
 <td><a href="https://arxiv.org/abs/2612.14354">DuplexWorld-Omni</a></td>
